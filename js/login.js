@@ -1,32 +1,43 @@
 import { supabase, friendlyAuthError } from "./supabaseClient.js";
 
 function logo() {
-  return `<img class="brand-logo" src="./assets and images /04-logo-light.svg" alt="Digital LEAP">`;
+  return `<img class="login-form-logo" src="./assets/brand/05-logo-dark.svg" alt="Digital LEAP">`;
 }
 
 function render() {
   document.getElementById("app").innerHTML = `
     <main class="login">
-      <section class="login-card" aria-labelledby="login-title">
-        ${logo()}
-        <div class="eyebrow">Limkokwing University · Sierra Leone</div>
-        <h1 id="login-title">Sign in to Digital LEAP</h1>
-        <p>Use your university account to open the student or LEAP office portal.</p>
-        <form id="login-form" novalidate>
-          <div class="field">
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email" autocomplete="email" required>
-          </div>
-          <div class="field">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-          </div>
-          <div id="auth-error" class="notice warning" role="alert" hidden></div>
-          <button class="btn primary" type="submit">Sign in</button>
-          <button class="btn" id="forgot-password" type="button">Forgot password</button>
-        </form>
-        <p><a class="text-link" href="#register" id="show-register">Register a student account</a></p>
+      <section class="login-hero" aria-labelledby="login-story">
+        <img class="brand-logo" src="./assets/brand/04-logo-light.svg" width="220" height="48" alt="Digital LEAP">
+        <div class="login-hero-copy">
+          <span class="login-overline">INTERNSHIP PLACEMENT PORTAL</span>
+          <h2 class="display" id="login-story">Your next chapter starts here.</h2>
+          <p>Manage your placement, follow your progress and stay connected with the LEAP office.</p>
+        </div>
+        <p class="login-hero-footer">Limkokwing University · Sierra Leone</p>
       </section>
+      <div class="login-card-wrap">
+        ${logo()}
+        <section class="login-card" aria-labelledby="login-title">
+          <div class="eyebrow">Student and LEAP office access</div>
+          <h1 id="login-title">Sign in to Digital LEAP</h1>
+          <p>Use your university account to open the student or LEAP office portal.</p>
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <div id="auth-error" class="notice warning" role="alert" hidden></div>
+            <button class="btn primary" type="submit">Sign in</button>
+            <button class="btn" id="forgot-password" type="button">Forgot password</button>
+          </form>
+          <p><a class="text-link" href="#register" id="show-register">Register a student account</a></p>
+        </section>
+      </div>
     </main>`;
 }
 
@@ -90,7 +101,7 @@ document.getElementById("show-register").addEventListener("click", (event) => {
   event.preventDefault();
   document.querySelector(".login-card").innerHTML = `
     <div class="eyebrow">Student account</div>
-    <h1>Create your Digital LEAP account</h1>
+    <h1 id="login-title">Create your Digital LEAP account</h1>
     <form id="register-form" novalidate>
       <div class="field"><label for="full-name">Full name</label><input id="full-name" autocomplete="name" required></div>
       <div class="field"><label for="email">University email</label><input id="email" type="email" autocomplete="email" required></div>

@@ -180,18 +180,20 @@ dialog{width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding
 dialog::backdrop{background:var(--black-wash)}
 .modal-header,.modal-body,.modal-actions{padding:16px 24px}
 .modal-header,.modal-actions{border-bottom:var(--border)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;border-top:var(--border);border-bottom:0}
-.login{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;background:var(--paper)}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);background:var(--white)}
 .login-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;min-height:100vh;padding:32px;background:var(--leap-black);color:var(--white)}
 .login-hero::before,.login-hero::after{content:"";position:absolute;width:68vw;height:68vw;right:-26vw;top:15vh;border:1.5px solid color-mix(in srgb,var(--leap-red) 18%,transparent);border-radius:50%;pointer-events:none}
 .login-hero::after{width:48vw;height:48vw;right:-16vw;top:25vh;border-color:color-mix(in srgb,var(--leap-red) 10%,transparent)}
 .login-hero .brand-logo{position:relative;z-index:1;width:220px;height:48px}
 .login-hero-copy{position:relative;z-index:1;max-width:520px;margin:auto 0}
+.login-overline{color:var(--platform-grey);font-size:12px;font-weight:700;letter-spacing:.1em}
+.login-hero-footer{position:relative;z-index:1;margin:0;color:var(--platform-grey);font-size:13px}
 .display{font-size:clamp(40px,5vw,64px);line-height:1.08;font-weight:900;font-style:italic;letter-spacing:-.02em}
 .display::after{content:"";display:block;width:32px;height:3px;margin-top:16px;background:var(--leap-red)}
 .login-hero-copy p{max-width:440px;color:var(--platform-grey);font-size:18px;line-height:26px}
-.login-card-wrap{display:grid;place-items:center;padding:32px}
-.login-card{width:min(400px,100%);padding:0;background:transparent}
-.login-card .brand-logo{width:180px;height:42px;margin-bottom:32px}
+.login-card-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px}
+.login-form-logo{width:180px;height:42px;object-fit:contain;object-position:left center;margin-bottom:32px}
+.login-card{width:min(420px,100%);padding:0;background:transparent}
 .login-card h1{margin:0 0 8px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.01em}
 .login-card p{color:var(--slate)}
 .login-card .field{margin-top:16px}
@@ -262,11 +264,12 @@ dialog::backdrop{background:var(--black-wash)}
   .login-hero{min-height:160px;height:160px;padding:16px}
   .login-hero .brand-logo{width:150px;height:32px}
   .login-hero-copy{margin:auto 0 0}
+  .login-overline,.login-hero-footer{display:none}
   .display{font-size:24px;line-height:32px}
   .display::after{margin-top:4px}
   .login-hero-copy p{display:none}
   .login-card-wrap{padding:24px 16px}
-  .login-card .brand-logo{display:none}
+  .login-form-logo{width:160px;height:38px;margin-bottom:24px}
   .bottom-nav{position:fixed;z-index:18;inset:auto 0 0;min-height:calc(64px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:4px 8px env(safe-area-inset-bottom);border-top:var(--border);background:var(--white)}
   .bottom-nav a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--slate);font-size:11px;line-height:14px}
   .bottom-nav a[aria-current="page"]{color:var(--leap-black);font-weight:700}
