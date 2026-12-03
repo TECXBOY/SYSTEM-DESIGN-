@@ -6,12 +6,80 @@ function genericPage(type){if(type==='students.html')return `${pageHeading('Stud
 const studentNav=[['Home','dashboard.html','grid'],['My Placement','placement.html','brief'],['Applications','applications.html','file'],['Reports','reports.html','chart'],['Profile','dashboard.html?view=profile','user']];
 function studentView(view){const s=student('905001238'),p=db.placements.find(x=>x.studentId===s?.id),o=organization(p?.organizationId),l=locationFor(p?.locationId);const item=(k,v)=>`<div class="detail-item"><small>${E(k)}</small><strong>${E(v||'Not provided')}</strong></div>`;if(view==='profile')return `${pageHeading('My profile','Your student information on record.')}<section class="panel"><div class="panel-header"><h2>Student details</h2></div><div class="detail-block"><div class="detail-grid">${item('Full name',s?.name)}${item('Student ID',s?.id)}${item('Email',s?.email)}${item('Phone',s?.phone)}${item('Department',s?.department)}</div></div></section>`;if(view==='organization')return `${pageHeading('My organization','Your internship host and workplace location.')}<section class="panel"><div class="panel-header"><h2>${E(o?.name||'No organization assigned')}</h2></div><div class="detail-block"><div class="detail-grid">${item('Sector',o?.type)}${item('District',l?.district)}${item('Address',l?.address)}${item('Landmark',l?.landmark)}</div></div></section>`;if(view==='supervisor')return `${pageHeading('My supervisor','Your workplace supervisor’s contact information.')}<section class="panel"><div class="panel-header"><h2>Workplace supervisor</h2></div><div class="detail-block"><div class="detail-grid">${item('Name',p?.supervisorName)}${item('Organization',o?.name)}${item('Phone',p?.supervisorPhone)}${item('Email',p?.supervisorEmail)}</div></div></section>`;return `${pageHeading('Student dashboard','Your internship at a glance.') }<div class="welcome"><div><h2>Welcome back, ${E(s?.name?.split(' ')[0]||'student')}.</h2><p>Keep your placement details up to date and follow your internship progress.</p></div></div><div class="section-head"><div><h2>Your placement</h2><p>Information recorded for your internship</p></div></div><div class="stats">${stat('Placement status',badge(p?.status||'Not placed'),icons.file)}${stat('Organization',E(o?.name||'Not assigned'),icons.building)}${stat('Workplace visits',(db.visits||[]).filter(x=>x.studentId===s?.id).length,icons.pin)}${stat('Assessments',(db.assessments||[]).filter(x=>x.studentId===s?.id).length,icons.check)}</div><section class="panel" style="margin-top:20px"><div class="panel-header"><div><h2>Next steps</h2><p class="panel-subtitle">Review your placement information before submitting it to the LEAP office.</p></div>${btn('View placement','placement.html','primary')}</div></section>`}
 function studentModule(type){const id='905001238',labels={'applications.html':'Internship applications','visits.html':'Workplace visits','assessments.html':'Assessments'},key={'applications.html':'applications','visits.html':'visits','assessments.html':'assessments'}[type],records=(db[key]||[]).filter(r=>r.studentId===id);return `${pageHeading(labels[type],'Your records for the internship programme.')}<section class="panel"><div class="panel-header"><h2>${labels[type]}</h2></div>${records.length?`<div class="table-wrap"><table><thead><tr><th>Details</th><th>Status</th><th>Notes</th></tr></thead><tbody>${records.map(r=>`<tr><td>${E(organization(r.organizationId)?.name||r.academicSupervisor||'Internship record')}</td><td>${badge(r.status)}</td><td>${E(r.notes||r.result||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No records yet. Your LEAP office will update this section when information is available.</div>'}</section>`}
+function studentDashboard(){
+  const studentRecord=student('905001238');
+  const placement=db.placements.find(record=>record.studentId===studentRecord?.id);
+  const organizationRecord=organization(placement?.organizationId);
+  const visits=(db.visits||[]).filter(record=>record.studentId===studentRecord?.id);
+  const assessments=(db.assessments||[]).filter(record=>record.studentId===studentRecord?.id);
+  const status=placement?.status||'Not placed';
+  const stages=[
+    ['Placement details','Add your host, role and internship dates.'],
+    ['LEAP review','The LEAP office reviews your submitted details.'],
+    ['Workplace preparation','Confirm your supervisor and first-day arrangements.'],
+    ['Internship','Begin your workplace learning experience.']
+  ];
+  let stage=0;
+  if(placement){
+    if(status==='Submitted')stage=2;
+    else if(status==='Approved')stage=placement.startDate&&placement.startDate<=today()?4:3;
+    else stage=1;
+  }
+  const progress=stage/stages.length*100;
+  const stageDescription=stage===0?'Add your placement details to get started.':status==='Returned for Changes'?'Update the details requested by the LEAP office.':`You are at ${stages[stage-1][0].toLowerCase()}.`;
+  const nextStep=status==='Submitted'
+    ?['Your placement is with the LEAP office','You can check the submitted information while it is being reviewed.','View submitted placement']
+    :status==='Approved'
+      ?['Prepare for your internship','Confirm your workplace details and keep your supervisor information close.','View internship details']
+      :status==='Returned for Changes'
+        ?['Update your placement details','Review the LEAP office notes, make the requested corrections and resubmit.','Update placement']
+        :['Complete your placement details','Add your workplace, role and dates so the LEAP office can review your placement.','Continue placement'];
+  const feedback=placement?.reviewComments||assessments.find(record=>record.notes)?.notes||'No feedback has been shared yet. Your LEAP office will add review notes here.';
+  const recentActivity=(placement?.history||[]).slice(0,4);
+  const displayDate=value=>{
+    if(!value)return 'Date not recorded';
+    const date=new Date(value.length===10?`${value}T12:00:00`:value);
+    return Number.isNaN(date.getTime())?value:date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  };
+  const activityMarkup=recentActivity.length
+    ?recentActivity.map(record=>`<li class="student-activity"><span class="student-activity-dot" aria-hidden="true"></span><div><strong>${E(record.text||'Placement updated')}</strong><small>${E(displayDate(record.date))}</small></div></li>`).join('')
+    :'<li class="student-activity-empty">There is no placement activity yet.</li>';
+  const greeting=new Date().getHours()<12?'Good morning':new Date().getHours()<18?'Good afternoon':'Good evening';
+  const name=studentRecord?.name?.split(' ')[0]||'student';
+  return `${pageHeading('Student dashboard','Your internship at a glance.')}
+    <section class="welcome student-welcome">
+      <div><span class="welcome-kicker">YOUR INTERNSHIP JOURNEY</span><h2>${greeting}, ${E(name)}.</h2><p>Follow your placement progress and take the next step toward your internship.</p></div>
+      ${btn(nextStep[2],'placement.html','primary')}
+    </section>
+    <section class="panel student-journey" aria-labelledby="journey-title">
+      <div class="panel-header journey-header"><div><h2 id="journey-title">Your placement journey</h2><p class="panel-subtitle">${E(stageDescription)}</p></div>${badge(status)}</div>
+      <div class="journey-layout">
+        <div class="journey-arc" role="img" aria-label="${stage?`Step ${stage} of ${stages.length}`:'Placement not started'}">
+          <svg viewBox="0 0 360 220" aria-hidden="true"><path class="journey-track" pathLength="100" d="M30 180 A150 150 0 0 1 330 180"></path><path class="journey-progress" pathLength="100" stroke-dasharray="${progress} 100" d="M30 180 A150 150 0 0 1 330 180"></path></svg>
+          <div class="journey-center"><strong>${stage||0}<span> / ${stages.length}</span></strong><small>Journey stage</small></div>
+        </div>
+        <ol class="journey-steps">${stages.map(([label,description],index)=>`<li class="journey-step ${index+1<stage?'complete':index+1===stage?'current':'upcoming'}" ${index+1===stage?'aria-current="step"':''}><span class="journey-step-indicator">${index+1<stage?icon('check'):index+1}</span><span><strong>${label}</strong><small>${description}</small></span></li>`).join('')}</ol>
+      </div>
+    </section>
+    <div class="section-head"><div><h2>At a glance</h2><p>Your current placement and programme activity</p></div></div>
+    <div class="stats student-stats">
+      ${stat('Placement status',badge(status),icons.file)}
+      ${stat('Workplace host',E(organizationRecord?.name||'Not assigned'),icons.building)}
+      ${stat('Workplace visits',visits.length,icons.pin)}
+      ${stat('Assessments',assessments.length,icons.check)}
+    </div>
+    <div class="dashboard-grid student-dashboard-grid">
+      <section class="panel"><div class="panel-header"><div><h2>Next step</h2><p class="panel-subtitle">A clear action to keep your placement moving.</p></div></div><div class="panel-body"><div class="next-step-card"><span>Recommended action</span><h3>${nextStep[0]}</h3><p>${nextStep[1]}</p>${btn(nextStep[2],'placement.html','primary')}</div></div></section>
+      <section class="panel"><div class="panel-header"><div><h2>Feedback &amp; support</h2><p class="panel-subtitle">Review notes for your placement</p></div></div><div class="panel-body"><p class="feedback-copy">${E(feedback)}</p><a class="support-link" href="mailto:leap@limkokwing.edu.sl">Contact the LEAP office</a></div></section>
+    </div>
+    <section class="panel student-activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p class="panel-subtitle">Updates recorded for your placement</p></div><a class="text-link" href="placement.html">View placement</a></div><ol class="student-activity-list">${activityMarkup}</ol></section>`;
+}
 function render(){
   if(file==='login.html')return;
   const activeFile=file==='index.html'?'dashboard.html':file;
   const title=pageTitles[activeFile]||'Home';
   let content;
-  if(['index.html','dashboard.html'].includes(file))content=studentView(new URLSearchParams(location.search).get('view'));
+  if(['index.html','dashboard.html'].includes(file)){const view=new URLSearchParams(location.search).get('view');content=view?studentView(view):studentDashboard()}
   else if(file==='placement.html')content=placementForm();
   else if(file==='placement-search.html')content=searchPage();
   else if(file==='placement-management.html')content=management();
