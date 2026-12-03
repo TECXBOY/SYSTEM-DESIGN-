@@ -1,0 +1,17 @@
+{
+  "name": "Digital LEAP",
+  "short_name": "LEAP",
+  "start_url": "./dashboard.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F2EE",
+  "theme_color": "#0B0B0D",
+  "icons": [
+    {
+      "src": "./assets/brand/08-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
