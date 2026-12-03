@@ -13,7 +13,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .shell{min-height:100vh}
 .sidebar{position:fixed;inset:0 auto 0 0;z-index:20;width:264px;display:flex;flex-direction:column;background:var(--leap-black);color:var(--white);transition:width 250ms ease-out,transform 250ms ease-out}
 .brand{height:64px;min-height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--white)}
-.brand-logo{width:180px;height:36px;object-fit:contain;object-position:left center}
+.brand-logo{width:112px;height:48px;object-fit:contain;object-position:left center}
+.brand-mark-wrap{width:32px;height:32px;display:none;align-items:center;justify-content:center;border-radius:4px;background:var(--white)}
 .brand-mark{width:28px;height:28px;object-fit:contain}
 .brand-name{font-size:15px;font-weight:700;white-space:nowrap}
 .side-label{padding:16px 16px 8px;color:var(--platform-grey);font-size:11px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -41,8 +42,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .sidebar-toggle{margin-left:auto;color:var(--platform-grey)}
 .shell.is-collapsed .sidebar{width:72px}
 .shell.is-collapsed .brand{justify-content:center;padding:0}
-.shell.is-collapsed .brand-logo,.shell.is-collapsed .brand-name,.shell.is-collapsed .nav-group-label,.shell.is-collapsed .help,.shell.is-collapsed .side-user-copy,.shell.is-collapsed .sidebar-footer .icon-button,.shell.is-collapsed .nav-label{display:none}
-.shell.is-collapsed .brand-mark{display:block}
+.shell.is-collapsed .brand > a:first-child,.shell.is-collapsed .brand-name,.shell.is-collapsed .nav-group-label,.shell.is-collapsed .help,.shell.is-collapsed .side-user-copy,.shell.is-collapsed .sidebar-footer .icon-button,.shell.is-collapsed .nav-label{display:none}
+.shell.is-collapsed .brand-mark-wrap{display:flex}
 .shell.is-collapsed .nav{padding-inline:8px}
 .shell.is-collapsed .nav a,.shell.is-collapsed .nav button{justify-content:center;padding:0}
 .shell.is-collapsed .nav-icon{flex-basis:20px}
@@ -164,16 +165,18 @@ dialog::backdrop{background:var(--black-wash)}
 @media(max-width:1023px) and (min-width:768px){
   .sidebar{width:72px}
   .sidebar .brand{justify-content:center;padding:0}
-  .sidebar .brand-logo,.sidebar .brand-name,.sidebar .nav-group-label,.sidebar .help,.sidebar .side-user-copy,.sidebar .sidebar-toggle,.sidebar .nav-label{display:none}
-  .sidebar .brand-mark{display:block}
+  .sidebar .brand > a:first-child,.sidebar .brand-name,.sidebar .nav-group-label,.sidebar .help,.sidebar .side-user-copy,.sidebar .sidebar-toggle,.sidebar .nav-label{display:none}
+  .sidebar .brand-mark-wrap{display:flex}
   .sidebar .nav a,.sidebar .nav button{justify-content:center;padding:0}
   .sidebar .side-user{justify-content:center}
   .main-wrap{margin-left:72px}
   .content{padding:24px}
+  .mobile-toggle{display:inline-grid}
+  .topbar-brand{display:block}
   .sidebar.open{width:264px;box-shadow:var(--drawer-shadow)}
   .sidebar.open .brand{justify-content:flex-start;padding:0 16px}
-  .sidebar.open .brand-logo{display:block}
-  .sidebar.open .brand-mark{display:none}
+  .sidebar.open .brand > a:first-child{display:block}
+  .sidebar.open .brand-mark-wrap{display:none}
   .sidebar.open .brand-name,.sidebar.open .nav-group-label,.sidebar.open .help,.sidebar.open .side-user-copy,.sidebar.open .sidebar-toggle,.sidebar.open .nav-label{display:initial}
   .sidebar.open .brand-name{display:block}
   .sidebar.open .sidebar-toggle{display:grid}
@@ -184,8 +187,8 @@ dialog::backdrop{background:var(--black-wash)}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   .sidebar{width:min(320px,86vw);transform:translateX(-105%);box-shadow:var(--drawer-shadow)}
   .sidebar.open{transform:translateX(0)}
-  .sidebar.open .brand-logo{display:block}
-  .sidebar.open .brand-mark{display:none}
+  .sidebar.open .brand > a:first-child{display:block}
+  .sidebar.open .brand-mark-wrap{display:none}
   .sidebar.open .brand{justify-content:flex-start;padding:0 16px}
   .sidebar.open .brand-name{display:block}
   .sidebar.open .nav-group-label,.sidebar.open .help,.sidebar.open .side-user-copy,.sidebar.open .nav-label{display:initial}
