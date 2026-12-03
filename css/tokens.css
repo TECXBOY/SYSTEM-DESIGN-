@@ -7,7 +7,25 @@
   --platform-grey: #C4C4C4;
   --paper: #F4F2EE;
   --white: #FFFFFF;
+  --red-tint: color-mix(in srgb, var(--leap-red) 12%, var(--white));
+  --red-wash: color-mix(in srgb, var(--leap-red) 6%, var(--white));
+  --green-tint: color-mix(in srgb, var(--salone-green) 12%, var(--white));
+  --blue-tint: color-mix(in srgb, var(--salone-blue) 12%, var(--white));
+  --black-wash: color-mix(in srgb, var(--leap-black) 8%, transparent);
+  --black-hover: color-mix(in srgb, var(--leap-black) 6%, transparent);
+  --focus-wash: color-mix(in srgb, var(--salone-blue) 25%, transparent);
   --font-inter: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --radius: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-input: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
   --border: 1px solid var(--platform-grey);
+  --drawer-shadow: 0 8px 24px rgb(11 11 13 / 8%);
 }
