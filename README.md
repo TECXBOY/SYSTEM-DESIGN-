@@ -322,3 +322,38 @@ The next objective is to finalise, test and organise the generated frontend so t
 **Version Control:** Git and GitHub  
 **Institution:** Limkokwing University of Creative Technology, Sierra Leone  
 **Module:** COMP 217 – System Analysis and Design
+## Current implementation and setup
+
+The static frontend is built with HTML, CSS and vanilla JavaScript. Supabase provides authentication, Postgres and row-level security.
+
+1. Copy `js/config.example.js` to `js/config.js`.
+2. Set the Supabase project URL and public anon key in `js/config.js`.
+3. Run migrations from `supabase/migrations/` in order. Optionally run `supabase/seed.sql` for fictional data.
+4. Run `pnpm dev` and open `http://localhost:4173/login.html`.
+5. Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Supabase Auth and Vercel setup.
+
+Never put a Supabase `service_role` key in browser code.
+
+### Source structure
+
+- `*.html`: portal pages
+- `css/`: design tokens and shared student/admin styles
+- `js/`: portal scripts, Supabase client, login and session guard
+- `supabase/`: migrations and fictional seed data
+- `docs/`: architecture, ERD, security, test plan and deployment
+- `assets and images /`: supplied LEAP brand assets
+
+### Roles
+
+Students manage their own application, placement and reports. Coordinators and admins review programme records; supervisors access assigned placement information. Database RLS policies enforce data access. Client-side guards only guide navigation.
+
+### Report documentation
+
+- [ERD](docs/ERD.md)
+- [Data dictionary](docs/DATA-DICTIONARY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security design](docs/SECURITY.md)
+- [Test plan and results](docs/TEST-PLAN.md)
+- [Digital Public Goods assessment](docs/DPG-ASSESSMENT.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Live demo script](docs/DEMO-SCRIPT.md)
