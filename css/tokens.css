@@ -1,0 +1,13 @@
+:root {
+  --leap-black: #0B0B0D;
+  --leap-red: #E5322D;
+  --salone-green: #1EB53A;
+  --salone-blue: #0072C6;
+  --slate: #5B5F66;
+  --platform-grey: #C4C4C4;
+  --paper: #F4F2EE;
+  --white: #FFFFFF;
+  --font-inter: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --radius: 12px;
+  --border: 1px solid var(--platform-grey);
+}
