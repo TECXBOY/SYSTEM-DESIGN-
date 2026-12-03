@@ -1,11 +1,32 @@
 const esc = escapeHtml;
-const iconMarkup=path=>`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
-const adminIcons={grid:iconMarkup('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),user:iconMarkup('<circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>'),file:iconMarkup('<path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/>'),brief:iconMarkup('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>'),building:iconMarkup('<path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M15 12h2M15 16h2"/>'),pin:iconMarkup('<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>'),check:iconMarkup('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'),chart:iconMarkup('<path d="M4 20h16M6 17v-5M11 17V7M16 17v-8"/>'),clock:iconMarkup('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),settings:iconMarkup('<circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>')};
-const adminSections = [
-  ['overview','Admin Dashboard',adminIcons.grid],['students','Student Management',adminIcons.user],['applications','Internship Applications',adminIcons.file],['placements','Placement Management',adminIcons.brief],['organizations','Organizations',adminIcons.building],['supervisors','Supervisors',adminIcons.user],['visits','Workplace Visits',adminIcons.pin],['assessments','Assessments',adminIcons.check],['reports','Reports and Analytics',adminIcons.chart],['users','User Management',adminIcons.user],['activity','Activity Logs',adminIcons.clock],['settings','System Settings',adminIcons.settings]
+const adminIcon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/icons/sprite.svg#${name}"></use></svg>`;
+const adminSections=[
+  ['overview','Dashboard','home','OVERVIEW'],
+  ['students','Students','students','PEOPLE'],
+  ['applications','Applications','applications','PEOPLE'],
+  ['placements','Placements','placement','PLACEMENTS'],
+  ['organizations','Organisations','organization','PLACEMENTS'],
+  ['supervisors','Supervisors','supervisor','PLACEMENTS'],
+  ['visits','Workplace visits','visits','OVERSIGHT'],
+  ['assessments','Assessments','assessments','OVERSIGHT'],
+  ['reports','Reports and analytics','reports','OVERSIGHT'],
+  ['change-requests','Change requests','requests','SYSTEM'],
+  ['users','Users & roles','users','SYSTEM'],
+  ['activity','Audit log','audit','SYSTEM']
 ];
-const sectionCopy = {
-  overview:'An overview of the internship programme and its current workload.', students:'Find and maintain student records and placement information.', applications:'Track internship applications from submission through review.', placements:'Review submissions, decisions and placement change requests.', organizations:'Maintain the organizations and locations hosting our students.', supervisors:'Manage workplace supervisors and their assigned students.', visits:'Coordinate academic supervisor visits to student workplaces.', assessments:'Follow assessment progress and record final outcomes.', reports:'Explore placement and assessment information for the programme.', users:'Maintain demonstration accounts and role assignments.', activity:'Review a record of administrative actions and placement updates.', settings:'Manage programme information and demonstration preferences.'
+const sectionCopy={
+  overview:'Review the programme workload and placement activity.',
+  students:'Find and maintain student records.',
+  applications:'Track student internship applications.',
+  placements:'Review submitted placements and decisions.',
+  organizations:'Maintain organizations hosting students.',
+  supervisors:'Manage workplace supervisors.',
+  visits:'Coordinate workplace visits.',
+  assessments:'Review placement assessments.',
+  reports:'Explore placement and assessment records.',
+  'change-requests':'Review requests to update approved placements.',
+  users:'Manage institutional roles and access.',
+  activity:'Review changes recorded in the audit history.'
 };
 const sample = {
   applications:[{id:'a1',studentId:'905001235',organizationId:'o2',status:'Under review',date:'2026-01-16',notes:'Finance internship application submitted.'},{id:'a2',studentId:'905001237',organizationId:'o1',status:'Accepted',date:'2026-01-08',notes:'Accepted for marketing placement.'}],
@@ -52,18 +73,135 @@ function rowsFor(type,query=''){const q=query.toLowerCase();return db[type].filt
 const heads={students:['Student ID','Full name','Email','Department','Placement status','Actions'],organizations:['Organization','Sector','District','Students','Actions'],supervisors:['Supervisor','Organization','Phone','Email','Assigned students','Actions'],applications:['Applicant','Organization','Date','Status','Actions'],visits:['Student','Organization','Academic supervisor','Visit date','Status','Actions'],assessments:['Student','Academic supervisor','Status','Final result','Actions'],users:['Name','Email','Role','Account status','Actions']};
 function collection(type){const name=adminSections.find(x=>x[0]===type)[1];return `${title(name,`<button class="btn primary" data-add="${type}">+ Add ${singular[type]}</button>`)}${panel(name,`${db[type].length} record${db[type].length===1?'':'s'} in the demonstration`,`<div id="collection-results">${table(heads[type],rowsFor(type))}</div>`,`<div class="admin-tools"><label class="sr-only" for="collection-search">Search ${esc(name)}</label><input id="collection-search" type="search" placeholder="Search ${esc(name.toLowerCase())}"></div>`)}`}
 function placementRows(query='',filter=''){return db.placements.filter(p=>[studentName(p.studentId),p.studentId,orgName(p.organizationId),p.jobTitle].some(v=>String(v||'').toLowerCase().includes(query.toLowerCase()))&&(!filter||p.status===filter)).map(p=>`<tr><td><strong>${esc(studentName(p.studentId))}</strong><small>${esc(p.studentId)}</small></td><td>${esc(orgName(p.organizationId))}</td><td>${esc(p.jobTitle||'—')}</td><td>${fmtDate(p.startDate)}</td><td>${status(p.status)}</td><td><button class="admin-link" data-placement="${esc(p.id)}">View & review</button></td></tr>`)}
-function placements(){const req=db.requests||[];return `${title('Placement management')}${panel('Placement records','Search and review all submitted placements',`<div id="placement-results">${table(['Student','Organization','Role','Start date','Status','Actions'],placementRows())}</div>`,`<div class="admin-tools"><label class="sr-only" for="placement-search-admin">Search placements</label><input id="placement-search-admin" type="search" placeholder="Search placements"><label class="sr-only" for="placement-filter-admin">Filter by status</label><select id="placement-filter-admin"><option value="">All statuses</option>${['Draft','Submitted','Approved','Returned for Changes'].map(s=>`<option>${s}</option>`).join('')}</select></div>`)}<div style="height:20px"></div>${panel('Placement change requests','Requests to amend approved placements',table(['Student','Requested changes','Status','Actions'],req.map(r=>`<tr><td>${esc(studentName(db.placements.find(p=>p.id===r.placementId)?.studentId))}</td><td>${esc(r.changes)}</td><td>${status(r.status)}</td><td>${r.status==='Pending'?`<div class="admin-row-actions"><button data-request="${esc(r.id)}" data-decision="Approved">Approve</button><button data-request="${esc(r.id)}" data-decision="Rejected">Reject</button></div>`:'—'}</td></tr>`)))}`}
+function placements(){return `${title('Placement management')}${panel('Placement records','Search and review all submitted placements',`<div id="placement-results">${table(['Student','Organization','Role','Start date','Status','Actions'],placementRows())}</div>`,`<div class="admin-tools"><label class="sr-only" for="placement-search-admin">Search placements</label><input id="placement-search-admin" type="search" placeholder="Search placements"><label class="sr-only" for="placement-filter-admin">Filter by status</label><select id="placement-filter-admin"><option value="">All statuses</option>${['Draft','Submitted','Approved','Returned for Changes'].map(s=>`<option>${s}</option>`).join('')}</select></div>`)}`;}
 function placementDetails(id){const p=db.placements.find(x=>x.id===id);if(!p)return;const loc=locationFor(p.locationId),history=p.history||[];dialog('Placement details',`<div class="detail-grid">${[['Student',studentName(p.studentId)],['Student ID',p.studentId],['Organization',orgName(p.organizationId)],['Location',loc?.address],['District',loc?.district],['Job title',p.jobTitle],['Department',p.department],['Dates',`${fmtDate(p.startDate)} – ${fmtDate(p.endDate)}`],['Supervisor',p.supervisorName],['Status',p.status],['Responsibilities',p.description],['Review comments',p.reviewComments]].map(([k,v])=>`<div class="detail-item"><small>${esc(k)}</small><strong>${esc(v||'—')}</strong></div>`).join('')}</div><h3>Approval history</h3>${history.length?history.map(h=>`<p>${esc(h.text)} <small>· ${fmtDate(h.date)}</small></p>`).join(''):'<p>No history recorded.</p>'}`,p.status==='Submitted'?`<button class="btn" data-close>Close</button><button class="btn" data-return-placement="${esc(p.id)}">Return for changes</button><button class="btn primary" data-approve-placement="${esc(p.id)}">Approve placement</button>`:'<button class="btn" data-close>Close</button>')}
 function reviewPlacement(id,newStatus,comments=''){const p=db.placements.find(x=>x.id===id);if(!p||p.status!=='Submitted')return;p.status=newStatus;p.reviewComments=comments;if(newStatus==='Approved')p.approvedAt=today();p.history=p.history||[];p.history.unshift({text:newStatus==='Approved'?`Placement approved by ${getRole()}`:`Returned for changes: ${comments}`,date:today()});log(newStatus==='Approved'?'Placement approved':'Placement returned',studentName(p.studentId),comments||`Placement at ${orgName(p.organizationId)} approved.`);document.getElementById('admin-dialog').close();renderAdmin();toast(newStatus==='Approved'?'Placement approved.':'Placement returned for corrections.')}
 function reports(){const orgs=db.organizations.map(o=>[o.name,db.placements.filter(p=>p.organizationId===o.id).length]).filter(x=>x[1]), districts=[...new Set(db.locations.map(l=>l.district).filter(Boolean))].map(d=>[d,db.placements.filter(p=>locationFor(p.locationId)?.district===d).length]).filter(x=>x[1]),m=metrics();return `${title('Reports and analytics','<button class="btn primary" id="export-report">Export placements CSV</button>')}<div class="admin-stats">${[m[1],m[3],m[6],m[7]].map(([label,n,note])=>`<div class="admin-stat"><span>${esc(label)}</span><strong>${n}</strong><small>${esc(note)}</small></div>`).join('')}</div><div class="admin-grid">${panel('Placements by organization','All recorded placements',`<div class="admin-panel-body">${orgs.map(([n,c])=>bar(n,c,Math.max(1,...orgs.map(x=>x[1])))).join('')||'<p>No placement records.</p>'}</div>`)}${panel('Placements by district','Based on organization locations',`<div class="admin-panel-body">${districts.map(([n,c])=>bar(n,c,Math.max(1,...districts.map(x=>x[1])))).join('')||'<p>No district records.</p>'}</div>`)}</div><div class="admin-grid">${panel('Approval statistics','Current placement review status',`<div class="admin-panel-body admin-report-list">${['Submitted','Approved','Returned for Changes','Draft'].map(s=>`<div class="admin-report-item"><span>${esc(s)}</span><strong>${db.placements.filter(p=>p.status===s).length}</strong></div>`).join('')}</div>`)}${panel('Assessment summary','Assessment outcomes recorded',`<div class="admin-panel-body admin-report-list">${['Pending','In progress','Completed'].map(s=>`<div class="admin-report-item"><span>${esc(s)}</span><strong>${db.assessments.filter(a=>a.status===s).length}</strong></div>`).join('')}</div>`)}</div>`}
 function activity(){return `${title('System activity')}${panel('Activity log','Actions recorded in this browser',`<div id="activity-results">${activityTable('')}</div>`,`<div class="admin-tools"><label class="sr-only" for="activity-search">Search activity</label><input id="activity-search" type="search" placeholder="Search activity"></div>`)}`}
 function activityTable(q){return table(['User','Action','Related record','Date and time','Description'],db.activity.filter(a=>JSON.stringify(a).toLowerCase().includes(q.toLowerCase())).map(a=>`<tr><td>${esc(a.actor)}</td><td><strong>${esc(a.action)}</strong></td><td>${esc(a.record)}</td><td>${fmtDate(a.date)}</td><td>${esc(a.description)}</td></tr>`))}
 function settingsPage(){const s=db.settings;return `${title('System settings')}<div class="admin-settings">${panel('Programme settings','University and internship information',`<div class="admin-panel-body"><form id="settings-form"><div class="admin-form-grid">${[['university','University information','text'],['session','Academic session','text'],['applicationDeadline','Application deadline','date'],['contact','LEAP office email','email']].map(f=>inputField(f,s)).join('')}${inputField(['notifications','Notifications','select',['Enabled','Disabled']],s)}</div><button class="btn primary" type="submit">Save settings</button></form></div>`)}${panel('Demonstration data','Data is saved in this browser only',`<div class="admin-panel-body"><p class="admin-note">Roles and account controls are illustrative only. A real system must enforce authentication and permissions on the server.</p><button class="btn danger" id="reset-admin">Reset demonstration data</button></div>`)}</div>`}
-function renderAdmin(){const section=currentSection(),name=adminSections.find(x=>x[0]===section)[1];let content=section==='overview'?overview():fields[section]?collection(section):section==='placements'?placements():section==='reports'?reports():section==='activity'?activity():settingsPage();document.title=`${name} | Digital LEAP`;document.getElementById('admin-app').innerHTML=`<div class="admin-shell"><div class="admin-backdrop" id="admin-backdrop"></div><aside class="admin-sidebar" id="admin-sidebar"><a href="#overview" class="brand"><div class="brand-mark">L</div><div><strong>Digital LEAP</strong><small>Internship management</small></div></a><div class="admin-caption">Administration</div><nav class="admin-nav" aria-label="Administrator navigation">${adminSections.map(([id,label,symbol])=>`<a href="#${id}" class="${id===section?'active':''}" ${id===section?'aria-current="page"':''}><span class="nav-symbol" aria-hidden="true">${symbol}</span>${esc(label)}</a>`).join('')}</nav><div class="admin-exit"><a href="dashboard.html" id="student-switch">↗ &nbsp; Student experience</a><a href="login.html">↪ &nbsp; Exit demonstration</a></div></aside><div class="admin-main"><header class="admin-top"><div class="admin-top-left"><button class="icon-button admin-mobile" id="admin-menu" aria-label="Open navigation" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="admin-top-label">${esc(name)}</span></div><div class="admin-top-right"><small>Limkokwing University · Sierra Leone</small><div class="admin-avatar" aria-hidden="true">LO</div><div><strong>LEAP Office</strong><br><small>Demonstration workspace</small></div></div></header><main class="admin-content">${content}<p class="admin-footnote">Demonstration only · Records are stored in this browser. Roles are not authentication or access control.</p></main></div></div>`}
+function changeRequests(){const requests=db.requests||[];const rows=requests.map(r=>{const p=db.placements.find(item=>item.id===r.placementId);return `<tr><td>${esc(studentName(p?.studentId))}</td><td>${esc(r.changes)}</td><td>${esc(r.reason)}</td><td>${status(r.status)}</td><td>${r.status==='Pending'?`<div class="admin-row-actions"><button data-request="${esc(r.id)}" data-decision="Approved">Approve</button><button data-request="${esc(r.id)}" data-decision="Rejected">Reject</button></div>`:'—'}</td></tr>`});return `${title('Change requests')}${panel('Placement change requests','Requests to amend approved placement details',table(['Student','Requested changes','Reason','Status','Actions'],rows))}`}
+
+function applyTableLabels(tableElement){
+  const labels=[...tableElement.querySelectorAll('thead th')].map(cell=>cell.textContent.trim());
+  tableElement.querySelectorAll('tbody tr').forEach(row=>[...row.children].forEach((cell,index)=>{if(cell.tagName==='TD')cell.setAttribute('data-label',labels[index]||'Details')}));
+}
+function searchResults(query){
+  const q=query.trim().toLowerCase();
+  const results=[];
+  if(q){
+    db.students.filter(student=>[student.id,student.name,student.email].some(value=>String(value||'').toLowerCase().includes(q))).slice(0,4).forEach(student=>results.push({type:'students',id:student.id,title:student.name,detail:`Student · ${student.id}`}));
+    db.placements.filter(placement=>[placement.jobTitle,placement.status,studentName(placement.studentId),orgName(placement.organizationId)].some(value=>String(value||'').toLowerCase().includes(q))).slice(0,4).forEach(placement=>results.push({type:'placements',id:placement.id,title:placement.jobTitle||'Placement',detail:`Placement · ${studentName(placement.studentId)} · ${orgName(placement.organizationId)}`}));
+    db.organizations.filter(org=>[org.name,org.type].some(value=>String(value||'').toLowerCase().includes(q))).slice(0,4).forEach(org=>results.push({type:'organizations',id:org.id,title:org.name,detail:`Organisation · ${org.type}`}));
+  }
+  if(!q)return '<p class="admin-search-hint">Search students, placements and organisations.</p>';
+  if(!results.length)return '<p class="admin-search-hint">No matching records found.</p>';
+  return `<div class="admin-search-results">${results.map(result=>`<button class="admin-search-result" type="button" data-search-result="${result.type}" data-id="${esc(result.id)}"><strong>${esc(result.title)}</strong><small>${esc(result.detail)}</small></button>`).join('')}</div>`;
+}
+function openGlobalSearch(query=''){
+  const modal=document.getElementById('admin-dialog');
+  if(modal.open){
+    document.getElementById('admin-global-query')?.focus();
+    return;
+  }
+  dialog('Search workspace',`<label class="sr-only" for="admin-global-query">Search records</label><input id="admin-global-query" type="search" value="${esc(query)}" placeholder="Search records..." autocomplete="off"><div id="admin-global-results">${searchResults(query)}</div>`);
+  document.getElementById('admin-global-query').focus();
+}
+function renderAdmin(){
+  const section=currentSection();
+  const current=adminSections.find(item=>item[0]===section)||adminSections[0];
+  const name=current[1];
+  const content=section==='overview'?overview():fields[section]?collection(section):section==='placements'?placements():section==='change-requests'?changeRequests():section==='reports'?reports():section==='activity'?activity():settingsPage();
+  const groups=['OVERVIEW','PEOPLE','PLACEMENTS','OVERSIGHT','SYSTEM'];
+  const navigation=groups.map(group=>`<div class="nav-group"><div class="nav-group-label">${group}</div>${adminSections.filter(item=>item[3]===group).map(([id,label,symbol])=>`<a href="#${id}" class="${id===section?'active':''}" ${id===section?'aria-current="page"':''} title="${esc(label)}"><span class="nav-icon">${adminIcon(symbol)}</span><span class="nav-label">${esc(label)}</span></a>`).join('')}</div>`).join('');
+  document.title=`${name} | Digital LEAP`;
+  document.getElementById('admin-app').innerHTML=`<div class="shell is-admin admin-shell" id="admin-shell"><div class="admin-backdrop backdrop" id="admin-backdrop"></div><aside class="sidebar admin-sidebar" id="admin-sidebar" aria-label="Administration navigation" aria-hidden="false"><div class="brand"><a href="#overview" aria-label="Digital LEAP dashboard"><img class="brand-logo" src="./assets/brand/04-logo-light.svg" width="112" height="48" alt="Digital LEAP"></a><a class="brand-mark-wrap" href="#overview" aria-label="Digital LEAP dashboard"><img class="brand-mark" src="./assets/brand/03-logo-mark.svg" width="32" height="32" alt=""></a><button class="icon-button sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse navigation" title="Collapse navigation">${adminIcon('chevron')}</button></div><nav class="nav admin-nav" aria-label="Admin portal">${navigation}</nav><div class="sidebar-footer"><div class="help"><strong>LEAP office</strong>Need help with the programme?<a href="mailto:leap@limkokwing.edu.sl">leap@limkokwing.edu.sl</a></div><div class="side-user"><span class="avatar">LO</span><span class="side-user-copy"><strong>LEAP Office</strong><small>Administrator</small></span><button class="icon-button" type="button" data-signout aria-label="Sign out" title="Sign out">${adminIcon('logout')}</button></div></div></aside><div class="main-wrap admin-main"><header class="topbar admin-top"><div class="topbar-left"><button class="icon-button mobile-toggle admin-mobile" id="admin-menu" type="button" aria-label="Open navigation" aria-controls="admin-sidebar" aria-expanded="false">${adminIcon('menu')}</button><img class="topbar-brand" src="./assets/brand/03-logo-mark.svg" width="24" height="24" alt=""><span class="breadcrumbs">Administration</span></div><div class="top-actions admin-top-right"><button class="top-search" type="button" id="admin-global-search" aria-label="Search students, placements and organisations">${adminIcon('search')}<span>Search students, placements, organisations</span><kbd>⌘ K</kbd></button><button class="icon-button" type="button" aria-label="Notifications">${adminIcon('bell')}</button><span class="avatar" aria-label="LEAP Office">LO</span></div></header><main class="content admin-content">${content}<p class="admin-footnote">For programme support, contact the LEAP office.</p></main></div><nav class="bottom-nav" aria-label="Admin quick navigation"><a href="#overview" ${section==='overview'?'aria-current="page"':''}>${adminIcon('home')}<span>Overview</span></a><a href="#placements" ${section==='placements'?'aria-current="page"':''}>${adminIcon('placement')}<span>Placements</span></a><a href="#students" ${section==='students'?'aria-current="page"':''}>${adminIcon('students')}<span>Students</span></a><a href="#activity" ${!['overview','placements','students'].includes(section)?'aria-current="page"':''}>${adminIcon('audit')}<span>More</span></a></nav></div>`;
+  const shell=document.getElementById('admin-shell');
+  let collapsed=false;
+  try{collapsed=localStorage.getItem('leap-sidebar-collapsed')==='true'}catch{}
+  shell.classList.toggle('is-collapsed',collapsed&&innerWidth>=1024);
+  const sidebar=document.getElementById('admin-sidebar');
+  sidebar.setAttribute('aria-hidden',String(innerWidth<768));
+  document.querySelectorAll('.admin-content table').forEach(applyTableLabels);
+}
 window.addEventListener('hashchange',renderAdmin);
-document.addEventListener('input',e=>{if(e.target.id==='collection-search')document.getElementById('collection-results').innerHTML=table(heads[currentSection()],rowsFor(currentSection(),e.target.value));if(e.target.id==='activity-search')document.getElementById('activity-results').innerHTML=activityTable(e.target.value);if(e.target.id==='placement-search-admin')updatePlacements()});
+document.addEventListener('input',e=>{if(e.target.id==='collection-search'){const results=document.getElementById('collection-results');results.innerHTML=table(heads[currentSection()],rowsFor(currentSection(),e.target.value));results.querySelectorAll('table').forEach(applyTableLabels)}if(e.target.id==='activity-search'){const results=document.getElementById('activity-results');results.innerHTML=activityTable(e.target.value);results.querySelectorAll('table').forEach(applyTableLabels)}if(e.target.id==='placement-search-admin')updatePlacements();if(e.target.id==='admin-global-query')document.getElementById('admin-global-results').innerHTML=searchResults(e.target.value)});
 document.addEventListener('change',e=>{if(e.target.id==='placement-filter-admin')updatePlacements()});
-function updatePlacements(){document.getElementById('placement-results').innerHTML=table(['Student','Organization','Role','Start date','Status','Actions'],placementRows(document.getElementById('placement-search-admin').value,document.getElementById('placement-filter-admin').value))}
-document.addEventListener('click',e=>{if(e.target.id==='admin-backdrop'){document.getElementById('admin-sidebar').classList.remove('open');e.target.classList.remove('open');document.getElementById('admin-menu').setAttribute('aria-expanded','false');return}const t=e.target.closest('button,a');if(!t)return;const d=document.getElementById('admin-dialog');if(t.id==='admin-menu'){document.getElementById('admin-sidebar').classList.toggle('open');document.getElementById('admin-backdrop').classList.toggle('open');t.setAttribute('aria-expanded',document.getElementById('admin-sidebar').classList.contains('open'))}if(t.id==='student-switch')setRole('Student');if(t.hasAttribute('data-close'))d.close();if(t.dataset.add)editor(t.dataset.add);if(t.dataset.edit){if(d.open)d.close();editor(t.dataset.edit,t.dataset.id)}if(t.dataset.view)showRecord(t.dataset.view,t.dataset.id);if(t.dataset.placement)placementDetails(t.dataset.placement);if(t.dataset.approvePlacement)reviewPlacement(t.dataset.approvePlacement,'Approved');if(t.dataset.returnPlacement){const id=t.dataset.returnPlacement;d.close();dialog('Return placement for changes','<p>Tell the student what needs to be corrected.</p><form id="return-form" data-id="'+esc(id)+'"><label for="return-comments">Review comments</label><textarea id="return-comments" required></textarea></form>','<button class="btn" data-close>Cancel</button><button class="btn primary" type="submit" form="return-form">Return placement</button>')}if(t.dataset.request){const r=db.requests.find(x=>x.id===t.dataset.request);if(r&&r.status==='Pending'){r.status=t.dataset.decision;const p=db.placements.find(x=>x.id===r.placementId);if(p){p.history=p.history||[];p.history.unshift({text:'Change request '+r.status.toLowerCase()+': '+r.changes,date:today()});if(r.status==='Approved'){p.status='Returned for Changes';p.reviewComments='Your change request was approved. Please update and resubmit your placement.'}}log('Change request '+r.status.toLowerCase(),p?studentName(p.studentId):r.id,r.changes);renderAdmin();toast('Change request '+r.status.toLowerCase()+'.')}}if(t.id==='reset-admin'&&confirm('Reset all demonstration records in this browser?')){db=structuredClone(seedData);for(const [key,value] of Object.entries(sample))db[key]=structuredClone(value);saveData();renderAdmin();toast('Demonstration records reset.')}if(t.id==='export-report'){const rows=[['Student ID','Student','Organization','District','Job title','Status','Start date','End date'],...db.placements.map(p=>[p.studentId,studentName(p.studentId),orgName(p.organizationId),locationFor(p.locationId)?.district||'',p.jobTitle,p.status,p.startDate,p.endDate])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='digital-leap-placements.csv';a.click();URL.revokeObjectURL(a.href);toast('Placement report exported.')}});
+function updatePlacements(){const results=document.getElementById('placement-results');results.innerHTML=table(['Student','Organization','Role','Start date','Status','Actions'],placementRows(document.getElementById('placement-search-admin').value,document.getElementById('placement-filter-admin').value));results.querySelectorAll('table').forEach(applyTableLabels)}
+function setSidebarOpen(open){
+  const sidebar=document.getElementById('admin-sidebar'),backdrop=document.getElementById('admin-backdrop'),toggle=document.getElementById('admin-menu');
+  sidebar.classList.toggle('open',open);
+  backdrop.classList.toggle('open',open);
+  sidebar.setAttribute('aria-hidden',String(innerWidth<768&&!open));
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='admin-backdrop'){setSidebarOpen(false);return}
+  const t=e.target.closest('button,a');
+  if(!t)return;
+  const d=document.getElementById('admin-dialog');
+  if(t.id==='admin-menu')setSidebarOpen(!document.getElementById('admin-sidebar').classList.contains('open'));
+  if(t.id==='sidebar-toggle'){
+    const shell=document.getElementById('admin-shell'),collapsed=!shell.classList.contains('is-collapsed');
+    shell.classList.toggle('is-collapsed',collapsed);
+    try{localStorage.setItem('leap-sidebar-collapsed',String(collapsed))}catch{}
+    t.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');
+    t.setAttribute('title',collapsed?'Expand navigation':'Collapse navigation');
+  }
+  if(t.id==='admin-global-search')openGlobalSearch();
+  if(t.hasAttribute('data-signout'))window.digitalLeapSignOut?.();
+  if(t.dataset.searchResult){
+    d.close();
+    if(t.dataset.searchResult==='placements')placementDetails(t.dataset.id);
+    else showRecord(t.dataset.searchResult,t.dataset.id);
+  }
+  if(t.hasAttribute('data-close'))d.close();
+  if(t.dataset.add)editor(t.dataset.add);
+  if(t.dataset.edit){if(d.open)d.close();editor(t.dataset.edit,t.dataset.id)}
+  if(t.dataset.view)showRecord(t.dataset.view,t.dataset.id);
+  if(t.dataset.placement)placementDetails(t.dataset.placement);
+  if(t.dataset.approvePlacement)reviewPlacement(t.dataset.approvePlacement,'Approved');
+  if(t.dataset.returnPlacement){
+    const id=t.dataset.returnPlacement;
+    d.close();
+    dialog('Return placement for changes','<p>Tell the student what needs to be corrected.</p><form id="return-form" data-id="'+esc(id)+'"><label for="return-comments">Review comments</label><textarea id="return-comments" required></textarea></form>','<button class="btn" data-close>Cancel</button><button class="btn primary" type="submit" form="return-form">Return placement</button>');
+  }
+  if(t.dataset.request){
+    const r=db.requests.find(x=>x.id===t.dataset.request);
+    if(r&&r.status==='Pending'){
+      r.status=t.dataset.decision;
+      const p=db.placements.find(x=>x.id===r.placementId);
+      if(p){
+        p.history=p.history||[];
+        p.history.unshift({text:'Change request '+r.status.toLowerCase()+': '+r.changes,date:today()});
+        if(r.status==='Approved'){p.status='Returned for Changes';p.reviewComments='Your change request was approved. Please update and resubmit your placement.'}
+      }
+      log('Change request '+r.status.toLowerCase(),p?studentName(p.studentId):r.id,r.changes);
+      renderAdmin();
+      toast('Change request '+r.status.toLowerCase()+'.');
+    }
+  }
+  if(t.id==='reset-admin'&&confirm('Reset all demonstration records in this browser?')){
+    db=structuredClone(seedData);
+    for(const [key,value] of Object.entries(sample))db[key]=structuredClone(value);
+    saveData();renderAdmin();toast('Demonstration records reset.');
+  }
+  if(t.id==='export-report'){
+    const rows=[['Student ID','Student','Organization','District','Job title','Status','Start date','End date'],...db.placements.map(p=>[p.studentId,studentName(p.studentId),orgName(p.organizationId),locationFor(p.locationId)?.district||'',p.jobTitle,p.status,p.startDate,p.endDate])];
+    const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='digital-leap-placements.csv';a.click();URL.revokeObjectURL(a.href);toast('Placement report exported.');
+  }
+});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch()}
+  if(e.key==='Escape'&&document.getElementById('admin-sidebar').classList.contains('open'))setSidebarOpen(false);
+});
+window.addEventListener('resize',()=>{
+  const sidebar=document.getElementById('admin-sidebar'),shell=document.getElementById('admin-shell');
+  if(innerWidth>=768&&sidebar.classList.contains('open'))setSidebarOpen(false);
+  if(innerWidth<1024)shell.classList.remove('is-collapsed');
+  sidebar.setAttribute('aria-hidden',String(innerWidth<768&&!sidebar.classList.contains('open')));
+});
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='record-form'){e.preventDefault();const form=e.target,type=form.dataset.type,id=form.dataset.id,data=Object.fromEntries(new FormData(form));if(type==='students'&&!id&&db.students.some(s=>s.id===data.id)){document.getElementById('field-id').setCustomValidity('This student ID already exists.');document.getElementById('field-id').reportValidity();document.getElementById('field-id').addEventListener('input',e=>e.target.setCustomValidity(''),{once:true});return}let record=id?db[type].find(x=>x.id===id):undefined;const previousStatus=record?.status;if(type==='organizations'){const {district,address,landmark,...orgData}=data;if(record)Object.assign(record,orgData);else{record={id:uid('o'),...orgData};db.organizations.push(record)}let loc=db.locations.find(x=>x.organizationId===record.id);if(loc)Object.assign(loc,{district,address,landmark});else db.locations.push({id:uid('l'),organizationId:record.id,district,address,landmark,gps:''})}else if(record)Object.assign(record,data);else{record={id:type==='students'?data.id:uid(type.slice(0,2)),...data};db[type].push(record)}if(type==='applications'&&(!id||previousStatus!==record.status)){record.history=record.history||[];record.history.unshift({status:record.status,date:today()})}log(`${id?'Updated':'Added'} ${singular[type]}`,record.name||studentName(record.studentId)||record.id,`${id?'Updated':'Created'} ${singular[type]} record.`);document.getElementById('admin-dialog').close();renderAdmin();toast(`${singular[type][0].toUpperCase()+singular[type].slice(1)} saved.`)}if(e.target.id==='return-form'){e.preventDefault();reviewPlacement(e.target.dataset.id,'Returned for Changes',document.getElementById('return-comments').value.trim())}if(e.target.id==='settings-form'){e.preventDefault();Object.assign(db.settings,Object.fromEntries(new FormData(e.target)));log('Settings updated','Programme settings','Updated university and internship settings.');toast('Settings saved.')}});
 renderAdmin();

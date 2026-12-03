@@ -28,6 +28,8 @@ export async function logout() {
   location.replace("login.html");
 }
 
+window.digitalLeapSignOut = logout;
+
 const page = location.pathname.split("/").pop() || "index.html";
 if (page !== "login.html" && page !== "404.html") {
   requireSession(page === "admin.html"

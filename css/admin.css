@@ -2,6 +2,7 @@
 
 .admin-shell{min-height:100vh}
 .admin-sidebar{width:264px}
+.admin-nav .nav-group-label{color:var(--platform-grey)}
 .admin-main{margin-left:264px}
 .admin-content{width:100%;max-width:1504px;margin:0 auto;padding:32px}
 .admin-title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px}
@@ -44,7 +45,6 @@
 .admin-status.submitted::before,.admin-status.pending::before,.admin-status.scheduled::before{background:var(--salone-blue)}
 .admin-status.returned-for-changes,.admin-status.inactive,.admin-status.rejected{background:var(--red-tint)}
 .admin-status.returned-for-changes::before,.admin-status.inactive::before,.admin-status.rejected::before{background:var(--leap-red)}
-.admin-mobile{display:none}
 .admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .admin-form-grid .wide{grid-column:1/-1}
 .admin-activity{display:flex;gap:12px;padding:12px 0;border-bottom:var(--border)}
@@ -60,6 +60,12 @@
 .admin-dialog-body{max-height:65vh;overflow:auto}
 .admin-dialog-body h3{margin:20px 0 8px}
 .admin-dialog-body .detail-grid{margin:12px 0}
+.admin-top .top-search{background:var(--white);text-align:left}
+.admin-search-hint{margin:12px 0 0;color:var(--slate);font-size:14px}
+.admin-search-results{display:grid;gap:4px;margin-top:12px}
+.admin-search-result{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:0;border-radius:8px;background:transparent;text-align:left}
+.admin-search-result:hover{background:var(--paper)}
+.admin-search-result small{color:var(--slate);font-size:12px}
 .admin-settings{max-width:850px}
 .admin-settings .admin-panel{margin-bottom:16px}
 .admin-note{color:var(--slate);font-size:13px}
