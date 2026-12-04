@@ -51,17 +51,17 @@ function draftForm(application) {
   const sectors = ["Agriculture", "Banking and Finance", "Business", "Creative Arts", "Education", "Engineering", "Government", "Healthcare", "ICT", "NGO", "Telecommunications", "Other"];
   return `<section class="panel application-form-panel">
     <div class="panel-header"><div><h2>${application ? "Continue your draft" : "Start an application"}</h2>
-      <p class="panel-subtitle">Save a draft before submitting it for review.</p></div></div>
+      <p class="panel-subtitle">Sector, district, and motivation are required to submit. A CV link is optional.</p></div></div>
     <form id="application-form" class="panel-body" novalidate>
       <input type="hidden" name="id" value="${esc(application?.id || "")}">
       <div class="form-grid">
-        <div><label for="application-sector">Preferred sector</label>
+        <div><label for="application-sector">Preferred sector (required)</label>
           <select id="application-sector" name="preferred_sector" required>
             <option value="">Select a sector</option>
             ${sectors.map(sector => `<option value="${esc(sector)}" ${application?.preferred_sector === sector ? "selected" : ""}>${esc(sector)}</option>`).join("")}
           </select>
         </div>
-        <div><label for="application-district">Preferred district</label>
+        <div><label for="application-district">Preferred district (required)</label>
           <input id="application-district" name="preferred_district" value="${esc(application?.preferred_district || "")}" maxlength="100" required>
         </div>
         <div class="full"><label for="application-organization">Target organisation (optional)</label>
@@ -70,7 +70,7 @@ function draftForm(application) {
             ${organizations.map(org => `<option value="${esc(org.id)}" ${application?.preferred_organization_id === org.id ? "selected" : ""}>${esc(org.name)} · ${esc(org.sector)}</option>`).join("")}
           </select>
         </div>
-        <div class="full"><label for="application-motivation">Motivation</label>
+        <div class="full"><label for="application-motivation">Motivation (required)</label>
           <textarea id="application-motivation" name="motivation" rows="5" maxlength="5000" required>${esc(application?.motivation || "")}</textarea>
         </div>
         <div class="full"><label for="application-cv">CV link (optional, HTTPS)</label>
