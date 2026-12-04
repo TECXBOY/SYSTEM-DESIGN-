@@ -60,11 +60,11 @@ begin
     'profiles','organizations','supervisors','internship_applications','placements',
     'workplace_visits','assessments','reports','change_requests'
   ] loop
+    execute format('drop trigger if exists set_updated_at on public.%I', table_name);
     execute format(
-      'drop trigger if exists set_updated_at on public.%I;
-       create trigger set_updated_at before update on public.%I
+      'create trigger set_updated_at before update on public.%I
        for each row execute function public.updated_at()',
-      table_name, table_name
+      table_name
     );
   end loop;
 end;
