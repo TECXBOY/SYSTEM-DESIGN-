@@ -32,7 +32,10 @@ window.digitalLeapSignOut = logout;
 
 const page = location.pathname.split("/").pop() || "index.html";
 if (page !== "login.html" && page !== "404.html") {
-  requireSession(page === "admin.html"
-    ? ["admin", "coordinator", "supervisor"]
-    : ["student", "admin", "coordinator"]);
+  const pageRoles = {
+    "admin.html": ["admin", "coordinator", "supervisor"],
+    "organizations.html": ["admin", "coordinator"],
+    "supervisors.html": ["admin", "coordinator", "supervisor"]
+  };
+  requireSession(pageRoles[page] || ["student", "admin", "coordinator"]);
 }

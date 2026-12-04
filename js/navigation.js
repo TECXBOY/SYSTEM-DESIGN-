@@ -4,7 +4,7 @@ const icons={grid:icon('home'),user:icon('profile'),file:icon('applications'),br
 const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'Students','applications.html':'Applications','placement.html':'My Placement','placement-details.html':'My Placement','placement-management.html':'Placements','placement-search.html':'Placement search','organizations.html':'Organisations','supervisors.html':'Supervisors','visits.html':'Workplace visits','assessments.html':'Assessments','reports.html':'Reports','change-requests.html':'Change requests','settings.html':'Settings'};
 function genericPage(type) {
   if (type === 'students.html') return `${pageHeading('Student management', 'Students in the placement demonstration.')}<section class="panel"><div class="panel-header"><h2>Student directory</h2></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Email</th><th>Phone</th></tr></thead><tbody>${db.students.map(s => `<tr><td>${E(s.name)}</td><td>${E(s.id)}</td><td>${E(s.email)}</td><td>${E(s.phone)}</td></tr>`).join('')}</tbody></table></div></section>`;
-  if (type === 'supervisors.html') return `${pageHeading('Supervisors', 'Workplace supervisors associated with placements.')}<section class="panel"><div class="panel-header"><h2>Workplace supervisors</h2></div><div class="table-wrap"><table><thead><tr><th>Supervisor</th><th>Organization</th><th>Phone</th><th>Email</th></tr></thead><tbody>${db.placements.map(p => `<tr><td>${E(p.supervisorName || '—')}</td><td>${E(organization(p.organizationId)?.name || '—')}</td><td>${E(p.supervisorPhone || '—')}</td><td>${E(p.supervisorEmail || '—')}</td></tr>`).join('')}</tbody></table></div></section>`;
+  if (type === 'supervisors.html') return `${pageHeading('Supervisors', 'Manage workplace supervisor records.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading supervisors…</div></div>`;
   if (type === 'reports.html' && getRole() === 'Student') {
     const p = db.placements.find(x => x.studentId === '905001238');
     return `${pageHeading('My reports', 'A summary of your internship record.')}<section class="panel"><div class="panel-header"><h2>Placement summary</h2></div><div class="detail-block"><div class="detail-grid"><div class="detail-item"><small>Placement status</small><strong>${E(p?.status || 'Not placed')}</strong></div><div class="detail-item"><small>Organization</small><strong>${E(organization(p?.organizationId)?.name || 'Not assigned')}</strong></div><div class="detail-item"><small>Internship role</small><strong>${E(p?.jobTitle || 'Not provided')}</strong></div></div></div></section>`;
@@ -102,7 +102,7 @@ function render(){
   else if(file==='placement-search.html')content=searchPage();
   else if(file==='placement-management.html')content=management();
   else if(file==='placement-details.html')content=detailPage();
-  else if(file==='organizations.html')content=organizationsPage();
+  else if(file==='organizations.html')content=`${pageHeading('Organisations','Manage host organisations and their locations.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading organisations…</div></div>`;
   else if(file==='change-requests.html')content=requestsPage();
   else if(['applications.html','visits.html','assessments.html','reports.html'].includes(file))content=file==='reports.html'?genericPage(file):studentModule(file);
   else content=genericPage(file);

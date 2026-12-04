@@ -140,9 +140,14 @@ document.addEventListener('click',e=>{
   if(e.target.id==='admin-backdrop'){setSidebarOpen(false);return}
   const t=e.target.closest('button,a');
   if(!t)return;
-  if(t.matches('.admin-nav a[href="#applications"]')){
+  const workflowPages={
+    applications:'applications.html',
+    organizations:'organizations.html',
+    supervisors:'supervisors.html'
+  };
+  if(t.matches('.admin-nav a')&&workflowPages[t.hash.slice(1)]){
     e.preventDefault();
-    location.href='applications.html';
+    location.href=workflowPages[t.hash.slice(1)];
     return;
   }
   const d=document.getElementById('admin-dialog');

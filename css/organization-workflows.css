@@ -1,0 +1,19 @@
+.workflow-form {
+  margin-bottom: var(--space-6);
+}
+
+.workflow-list-header {
+  flex-wrap: wrap;
+}
+
+.workflow-search {
+  display: grid;
+  gap: var(--space-1);
+  min-width: min(16rem, 100%);
+  color: var(--slate);
+  font-size: 0.8rem;
+}
+
+.workflow-list-header .btn {
+  flex: 0 0 auto;
+}
