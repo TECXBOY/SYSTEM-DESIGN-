@@ -28,7 +28,7 @@ Students can create their own draft applications, submit them, and withdraw them
 
 Notifications can only be read by their recipient. Marking one read uses a database function that checks the authenticated user; clients cannot insert notifications directly.
 
-Workplace supervisors can read only the supervisor record whose email matches their authenticated JWT. The supervisors page relies on that row-level policy and does not provide supervisor write actions. Admins and coordinators can manage supervisor records and organisations through the staff workflows; supervisors cannot insert, update, or delete supervisor records.
+Workplace supervisors can read only the supervisor record whose email matches their authenticated JWT. The supervisors page relies on that row-level policy and does not provide supervisor write actions. Their placement visibility uses the same JWT email claim to match the assigned supervisor; policies do not query `auth.users` directly. Admins and coordinators can manage supervisor records and organisations through the staff workflows; supervisors cannot insert, update, or delete supervisor records.
 
 ## Threats
 
