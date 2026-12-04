@@ -1,2 +1,3 @@
 export const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
 export const SUPABASE_ANON_KEY = "YOUR_PUBLIC_ANON_KEY";
+export const BACKEND_URL = "https://YOUR-RENDER-SERVICE.onrender.com";
