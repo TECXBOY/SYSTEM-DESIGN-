@@ -110,12 +110,17 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
       <div class="panel-body">
         <p>When enabled, your device sends your latitude, longitude, location accuracy and timestamp to the LEAP system. Your assigned coordinator and administrators can view it. Location pings are automatically deleted after 30 days.</p>
         <p><strong>Location is only shared while this page stays open.</strong> You can stop sharing at any time.</p>
+        <p>A workplace check-in sends one location only when you press its button; it does not turn on live sharing.</p>
         <div class="toolbar location-sharing-controls">
           <label class="location-consent-control"><input id="location-consent-toggle" type="checkbox" ${consentGiven ? "checked" : ""} ${activePlacement ? "" : "disabled"}> I consent to share my location during my internship</label>
           <span id="location-sharing-status" role="status" aria-live="polite">${activePlacement ? "Paused" : "Available only during your internship dates"}</span>
           <button class="btn danger" id="location-sharing-stop" type="button" ${consentGiven ? "" : "hidden"}>Stop sharing</button>
         </div>
         <p id="location-sharing-error" class="notice warning" role="alert" hidden></p>
+        <div class="toolbar location-checkin-controls">
+          <button class="btn primary" id="workplace-checkin" type="button" ${activePlacement ? "" : "disabled"}>Check in at workplace</button>
+          <span id="workplace-checkin-status" role="status" aria-live="polite"></span>
+        </div>
       </div>
     </section>
     <section class="panel student-activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p class="panel-subtitle">Updates from your Supabase placement record</p></div><a class="text-link" href="placement.html">View placement</a></div><ol class="student-activity-list">${activity}</ol></section>`;
@@ -130,10 +135,19 @@ async function postLocationRequest(path, accessToken, body) {
     },
     body: JSON.stringify(body)
   });
+  const responseText = await response.text();
+  let result = {};
+  if (responseText) {
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error("The location service returned an invalid response.");
+    }
+  }
   if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
     throw new Error(result.detail || "The location request could not be completed.");
   }
+  return result;
 }
 
 function setupLocationSharing(session, activePlacement) {
@@ -141,7 +155,9 @@ function setupLocationSharing(session, activePlacement) {
   const status = document.getElementById("location-sharing-status");
   const stop = document.getElementById("location-sharing-stop");
   const error = document.getElementById("location-sharing-error");
-  if (!toggle || !status || !stop || !error) return;
+  const checkinButton = document.getElementById("workplace-checkin");
+  const checkinStatus = document.getElementById("workplace-checkin-status");
+  if (!toggle || !status || !stop || !error || !checkinButton || !checkinStatus) return;
 
   let watchId = null;
   let lastSentAt = 0;
@@ -230,6 +246,41 @@ function setupLocationSharing(session, activePlacement) {
   stop.addEventListener("click", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change"));
+  });
+  checkinButton.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      checkinStatus.textContent = "This browser does not support location.";
+      return;
+    }
+    checkinButton.disabled = true;
+    checkinStatus.textContent = "Getting your current location…";
+    try {
+      navigator.geolocation.getCurrentPosition(async position => {
+        try {
+          if (position.coords.accuracy > 100) {
+            throw new Error("Location accuracy must be 100 metres or better. Try again outdoors.");
+          }
+          const result = await postLocationRequest("/location/checkin", session.access_token, {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy_m: position.coords.accuracy
+          });
+          checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
+        } catch (requestError) {
+          checkinStatus.textContent = requestError.message;
+        } finally {
+          checkinButton.disabled = !activePlacement;
+        }
+      }, geoError => {
+        checkinStatus.textContent = geoError.code === geoError.PERMISSION_DENIED
+          ? "Permission denied"
+          : "Your location could not be determined. Try again.";
+        checkinButton.disabled = !activePlacement;
+      }, { enableHighAccuracy: true, maximumAge: 0 });
+    } catch (geoError) {
+      checkinStatus.textContent = geoError.message || "Location could not be requested.";
+      checkinButton.disabled = !activePlacement;
+    }
   });
 }
 
