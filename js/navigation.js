@@ -98,7 +98,7 @@ function render(){
   const activeFile=file==='index.html'?'dashboard.html':file;
   const title=pageTitles[activeFile]||'Home';
   let content;
-  if(['index.html','dashboard.html'].includes(file)){const view=new URLSearchParams(location.search).get('view');content=view?studentView(view):studentDashboard()}
+  if(['index.html','dashboard.html'].includes(file)){content='<div id="student-account-root"><div class="empty" role="status">Loading your Supabase account…</div></div>'}
   else if(file==='placement.html')content=placementForm();
   else if(file==='placement-search.html')content=searchPage();
   else if(file==='placement-management.html')content=management();
@@ -117,8 +117,7 @@ function render(){
     const selected=(url==='dashboard.html'&&activeFile==='dashboard.html'&&!location.search)||(url===activeFile)||(url==='placement.html'&&activeFile==='placement-details.html')||(url.includes('?view=profile')&&location.search.includes('view=profile'));
     return `<a href="${url}" ${selected?'aria-current="page"':''}>${icons[symbol]}<span>${label}</span></a>`;
   }).join('');
-  const profile=student('905001238');
-  const initialsLabel=initials(profile?.name||'Student');
+  const initialsLabel='ST';
   document.getElementById('app').innerHTML=`<div class="shell is-student" id="app-shell">
     <div class="backdrop" id="backdrop"></div>
     <aside class="sidebar" id="sidebar" aria-label="Student navigation" aria-hidden="false">
@@ -132,13 +131,13 @@ function render(){
       </nav>
       <div class="sidebar-footer">
         <div class="help"><strong>LEAP office</strong>Need help with your placement?<a href="mailto:leap@limkokwing.edu.sl">leap@limkokwing.edu.sl</a></div>
-        <div class="side-user"><span class="avatar">${E(initialsLabel)}</span><span class="side-user-copy"><strong>${E(profile?.name||'Student')}</strong><small>Student</small></span><button class="icon-button" type="button" data-signout aria-label="Sign out" title="Sign out">${icons.logout}</button></div>
+        <div class="side-user"><span class="avatar">${E(initialsLabel)}</span><span class="side-user-copy"><strong>Loading profile…</strong><small>Student</small></span><button class="icon-button" type="button" data-signout aria-label="Sign out" title="Sign out">${icons.logout}</button></div>
       </div>
     </aside>
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left"><button class="icon-button mobile-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">${icons.menu}</button><img class="topbar-brand" src="./assets/brand/03-logo-mark.svg" width="24" height="24" alt=""><span class="breadcrumbs">Student portal</span></div>
-        <div class="top-actions"><button class="icon-button notification-button" type="button" aria-label="Notifications">${icons.bell}</button><a class="top-profile" href="dashboard.html?view=profile" aria-label="Open profile"><span class="avatar">${E(initialsLabel)}</span><span class="top-profile-name">${E(profile?.name||'Student')}</span></a></div>
+        <div class="top-actions"><button class="icon-button notification-button" type="button" aria-label="Notifications">${icons.bell}</button><a class="top-profile" href="dashboard.html?view=profile" aria-label="Open profile"><span class="avatar">${E(initialsLabel)}</span><span class="top-profile-name">Loading profile…</span></a></div>
       </header>
       <main class="content">${content}<footer class="prototype">Digital LEAP · Limkokwing University of Creative Technology</footer></main>
     </div>
