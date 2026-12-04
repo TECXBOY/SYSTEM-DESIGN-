@@ -1,4 +1,6 @@
 const esc = escapeHtml;
+const adminApp = document.getElementById('admin-app');
+if (adminApp) adminApp.hidden = true;
 const adminIcon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/icons/sprite.svg#${name}"></use></svg>`;
 const adminSections=[
   ['overview','Dashboard','home','OVERVIEW'],
