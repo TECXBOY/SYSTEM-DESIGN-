@@ -133,6 +133,9 @@ function updateCoordinatorShell() {
     nav.innerHTML = `<div class="nav-group"><div class="nav-group-label">LEAP office</div>
       <a href="admin.html"><span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span></a>
       <a href="applications.html" class="active" aria-current="page"><span class="nav-icon">▤</span><span class="nav-label">Applications</span></a>
+      <a href="placement-search.html"><span class="nav-icon">⌕</span><span class="nav-label">Placements</span></a>
+      <a href="organizations.html"><span class="nav-icon">▧</span><span class="nav-label">Organisations</span></a>
+      <a href="supervisors.html"><span class="nav-icon">♙</span><span class="nav-label">Supervisors</span></a>
     </div>`;
   }
   document.querySelectorAll(".side-user strong").forEach(node => { node.textContent = profile.full_name || "LEAP office"; });
@@ -377,7 +380,7 @@ root?.addEventListener("click", async event => {
 });
 
 try {
-  const auth = await requireSession();
+  const auth = await requireSession(["student", "admin", "coordinator"]);
   session = auth.session;
   profile = auth.profile;
   if (!auth.configured) throw new Error("Supabase is not configured for this deployment.");
