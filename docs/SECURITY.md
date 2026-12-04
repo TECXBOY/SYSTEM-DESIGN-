@@ -28,6 +28,8 @@ Students can create their own draft applications, submit them, and withdraw them
 
 Notifications can only be read by their recipient. Marking one read uses a database function that checks the authenticated user; clients cannot insert notifications directly.
 
+Workplace supervisors can read only the supervisor record whose email matches their authenticated JWT. Admins and coordinators can manage all supervisor records; supervisors cannot insert, update, or delete them.
+
 ## Threats
 
 | Threat | Mitigation |
