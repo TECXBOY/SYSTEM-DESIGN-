@@ -4,6 +4,8 @@
 
 begin;
 
+create extension if not exists pg_cron;
+
 create table if not exists public.coordinator_assignments (
   coordinator_id uuid not null references public.profiles(id) on delete cascade,
   student_id uuid not null references public.profiles(id) on delete cascade,
@@ -204,24 +206,18 @@ $$;
 revoke all on function public.delete_expired_location_pings() from public, anon, authenticated;
 grant execute on function public.delete_expired_location_pings() to service_role;
 
--- Schedule daily cleanup when pg_cron is already enabled. The cleanup
--- function remains callable manually if pg_cron is unavailable.
+-- Run daily cleanup at 03:17 UTC.
 do $$
 begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.unschedule(jobid)
-    from cron.job
-    where jobname = 'digital-leap-location-ping-retention';
+  perform cron.unschedule(jobid)
+  from cron.job
+  where jobname = 'digital-leap-location-ping-retention';
 
-    perform cron.schedule(
-      'digital-leap-location-ping-retention',
-      '17 3 * * *',
-      'select public.delete_expired_location_pings()'
-    );
-  end if;
-exception
-  when undefined_table or undefined_function then
-    raise notice 'pg_cron metadata not available; call delete_expired_location_pings() from a scheduled job.';
+  perform cron.schedule(
+    'digital-leap-location-ping-retention',
+    '17 3 * * *',
+    'select public.delete_expired_location_pings()'
+  );
 end;
 $$;
 
