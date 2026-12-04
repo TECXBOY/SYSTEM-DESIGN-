@@ -8,11 +8,7 @@ const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'S
 function genericPage(type) {
   if (type === 'students.html') return `${pageHeading('Student management', 'Students in the placement demonstration.')}<section class="panel"><div class="panel-header"><h2>Student directory</h2></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Email</th><th>Phone</th></tr></thead><tbody>${db.students.map(s => `<tr><td>${E(s.name)}</td><td>${E(s.id)}</td><td>${E(s.email)}</td><td>${E(s.phone)}</td></tr>`).join('')}</tbody></table></div></section>`;
   if (type === 'supervisors.html') return `${pageHeading('Supervisors', 'Manage workplace supervisor records.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading supervisors…</div></div>`;
-  if (type === 'reports.html' && getRole() === 'Student') {
-    const p = db.placements.find(x => x.studentId === '905001238');
-    return `${pageHeading('My reports', 'A summary of your internship record.')}<section class="panel"><div class="panel-header"><h2>Placement summary</h2></div><div class="detail-block"><div class="detail-grid"><div class="detail-item"><small>Placement status</small><strong>${E(p?.status || 'Not placed')}</strong></div><div class="detail-item"><small>Organization</small><strong>${E(organization(p?.organizationId)?.name || 'Not assigned')}</strong></div><div class="detail-item"><small>Internship role</small><strong>${E(p?.jobTitle || 'Not provided')}</strong></div></div></div></section>`;
-  }
-  if (type === 'reports.html') return `${pageHeading('Reports', 'A summary of placement records in this browser.')}<div class="stats">${['Draft', 'Submitted', 'Approved', 'Returned for Changes'].map(s => stat(s, db.placements.filter(p => p.status === s).length, '▤')).join('')}</div><div class="notice" style="margin-top:20px">This prototype summarizes local demonstration data. Exporting and institutional reporting require a backend.</div>`;
+  if (type === 'reports.html') return `${pageHeading('My reports', 'Submit internship reports and review saved submissions.')}<div id="report-workflow-root"><div class="empty" role="status">Loading reports…</div></div>`;
   if (type === 'settings.html') return `${pageHeading('Settings', 'Manage demonstration preferences.')}<section class="panel"><div class="panel-body"><h2>Demo data</h2><p class="panel-subtitle">Resetting removes changes saved in this browser and restores the original fictional records.</p><button class="btn danger" id="reset-demo" style="margin-top:16px">Reset demonstration data</button></div></section>`;
   const names = { 'applications.html': 'Internship applications', 'visits.html': 'Workplace visits', 'assessments.html': 'Assessments' };
   return `${pageHeading(names[type] || 'Dashboard', 'This area is outside the placement module demonstration.')}<div class="notice">${E(names[type] || 'This module')} is not available here. Placement records are available in the placement management module.</div>${btn('Go to placement management', 'placement-management.html', 'primary')}`;
@@ -201,7 +197,15 @@ window.digitalLeapApplyRoleLayout=profile=>{
   document.querySelectorAll('.side-user strong,.top-profile-name').forEach(node=>{node.textContent=profile.full_name||'Digital LEAP user'});
   document.querySelectorAll('.side-user small').forEach(node=>{node.textContent=roleNames[role]});
   const initials=(profile.full_name||'DL').split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase();
-  document.querySelectorAll('.side-user .avatar,.top-profile .avatar').forEach(node=>{node.textContent=initials});
+  document.querySelectorAll('.side-user .avatar,.top-profile .avatar').forEach(node=>{
+    node.textContent=initials;
+    if(profile.profile_picture_url?.startsWith('https://res.cloudinary.com/')){
+      const image=document.createElement('img');
+      image.src=profile.profile_picture_url;
+      image.alt='';
+      node.replaceChildren(image);
+    }
+  });
   const breadcrumb=document.querySelector('.breadcrumbs');
   if(breadcrumb)breadcrumb.textContent=isStudent?'Student portal':role==='supervisor'?'Supervisor portal':'Administration';
   if(isStudent&&(location.pathname.split('/').filter(Boolean).pop()||'').replace(/\.html$/i,'')==='placement-search'){

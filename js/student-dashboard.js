@@ -1,6 +1,7 @@
 import { supabase } from "./supabaseClient.js";
 import { requireSession } from "./guard.js";
 import { BACKEND_URL } from "./config.js";
+import { uploadToCloudinary } from "./media.js";
 
 const root = document.getElementById("student-account-root");
 const view = new URLSearchParams(location.search).get("view");
@@ -36,11 +37,26 @@ function detail(label, value) {
 function updateIdentity(profile, email) {
   const name = profile.full_name || email || "Student";
   document.querySelectorAll(".side-user strong,.top-profile-name").forEach(node => { node.textContent = name; });
-  document.querySelectorAll(".side-user .avatar,.top-profile .avatar").forEach(node => { node.textContent = initials(name); });
+  document.querySelectorAll(".side-user .avatar,.top-profile .avatar").forEach(node => {
+    node.textContent = initials(name);
+    if (profile.profile_picture_url?.startsWith("https://res.cloudinary.com/")) {
+      const image = document.createElement("img");
+      image.src = profile.profile_picture_url;
+      image.alt = "";
+      node.replaceChildren(image);
+    }
+  });
 }
 
 function profileView(profile, email) {
   return `<div class="page-heading"><div><div class="eyebrow">Internship management</div><h1>My profile</h1><p>Your account information saved in Digital LEAP.</p></div></div>
+    <section class="panel profile-picture-panel"><div class="panel-header"><div><h2>Profile picture</h2><p class="panel-subtitle">Upload a JPEG, PNG or WebP image up to 10 MB.</p></div></div>
+      <div class="panel-body"><img id="profile-picture-preview" class="profile-picture-preview" src="${esc(profile.profile_picture_url || "./assets/brand/03-logo-mark.svg")}" alt="Profile picture preview">
+        <div class="form-actions"><label for="profile-picture-file">Choose an image</label><input id="profile-picture-file" type="file" accept="image/jpeg,image/png,image/webp">
+          <button id="profile-picture-upload" class="btn primary" type="button">Upload picture</button></div>
+        <p id="profile-picture-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
     <section class="panel"><div class="panel-header"><h2>Student details</h2></div>
       <div class="detail-block"><div class="detail-grid">
         ${detail("Full name", profile.full_name)}
@@ -121,6 +137,8 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
           <button class="btn primary" id="workplace-checkin" type="button" ${activePlacement ? "" : "disabled"}>Check in at workplace</button>
           <span id="workplace-checkin-status" role="status" aria-live="polite"></span>
         </div>
+        <label for="workplace-checkin-photo">Optional check-in photo (JPEG, PNG or WebP; up to 10 MB)</label>
+        <input id="workplace-checkin-photo" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
     </section>
     <section class="panel student-activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p class="panel-subtitle">Updates from your Supabase placement record</p></div><a class="text-link" href="placement.html">View placement</a></div><ol class="student-activity-list">${activity}</ol></section>`;
@@ -157,7 +175,8 @@ function setupLocationSharing(session, activePlacement) {
   const error = document.getElementById("location-sharing-error");
   const checkinButton = document.getElementById("workplace-checkin");
   const checkinStatus = document.getElementById("workplace-checkin-status");
-  if (!toggle || !status || !stop || !error || !checkinButton || !checkinStatus) return;
+  const checkinPhoto = document.getElementById("workplace-checkin-photo");
+  if (!toggle || !status || !stop || !error || !checkinButton || !checkinStatus || !checkinPhoto) return;
 
   let watchId = null;
   let lastSentAt = 0;
@@ -254,16 +273,23 @@ function setupLocationSharing(session, activePlacement) {
     }
     checkinButton.disabled = true;
     checkinStatus.textContent = "Getting your current location…";
+    const photo = checkinPhoto.files?.[0];
     try {
       navigator.geolocation.getCurrentPosition(async position => {
         try {
           if (position.coords.accuracy > 100) {
             throw new Error("Location accuracy must be 100 metres or better. Try again outdoors.");
           }
+          let photoUrl;
+          if (photo) {
+            checkinStatus.textContent = "Uploading your check-in photo…";
+            photoUrl = (await uploadToCloudinary(photo, "checkin_photo", session.access_token)).secure_url;
+          }
           const result = await postLocationRequest("/location/checkin", session.access_token, {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
-            accuracy_m: position.coords.accuracy
+            accuracy_m: position.coords.accuracy,
+            photo_url: photoUrl
           });
           checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
         } catch (requestError) {
@@ -290,7 +316,7 @@ async function load() {
   if (!auth.session || !auth.profile) throw new Error("Sign in with a student account to view this page.");
 
   const { data: profile, error: profileError } = await supabase.from("profiles")
-    .select("full_name,student_number,phone,programme,faculty,year,semester")
+    .select("full_name,student_number,phone,programme,faculty,year,semester,profile_picture_url")
     .eq("id", auth.session.user.id)
     .single();
   if (profileError) throw profileError;
@@ -298,6 +324,34 @@ async function load() {
 
   if (view === "profile") {
     root.innerHTML = profileView(profile, auth.session.user.email);
+    const uploadButton = document.getElementById("profile-picture-upload");
+    const pictureInput = document.getElementById("profile-picture-file");
+    const feedback = document.getElementById("profile-picture-feedback");
+    uploadButton.addEventListener("click", async () => {
+      const file = pictureInput.files?.[0];
+      if (!file) {
+        feedback.textContent = "Choose an image before uploading.";
+        return;
+      }
+      uploadButton.disabled = true;
+      feedback.textContent = "Uploading your profile picture…";
+      try {
+        const uploaded = await uploadToCloudinary(file, "profile_picture", auth.session.access_token);
+        const { error } = await supabase.from("profiles")
+          .update({ profile_picture_url: uploaded.secure_url })
+          .eq("id", auth.session.user.id);
+        if (error) throw error;
+        profile.profile_picture_url = uploaded.secure_url;
+        document.getElementById("profile-picture-preview").src = uploaded.secure_url;
+        updateIdentity(profile, auth.session.user.email);
+        feedback.textContent = "Profile picture updated.";
+      } catch (error) {
+        feedback.className = "notice warning";
+        feedback.textContent = error.message || "The profile picture could not be saved.";
+      } finally {
+        uploadButton.disabled = false;
+      }
+    });
     return;
   }
 

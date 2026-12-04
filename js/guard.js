@@ -69,7 +69,7 @@ export async function requireSession(requiredRoles = []) {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, full_name")
+    .select("role, full_name, profile_picture_url")
     .eq("id", session.user.id)
     .maybeSingle();
   if (profileError) {
@@ -87,7 +87,11 @@ export async function requireSession(requiredRoles = []) {
   if (window.digitalLeapCurrentProfile?.role !== profile.role) {
     console.info("[Digital LEAP] Authenticated profile role:", profile.role);
   }
-  window.digitalLeapCurrentProfile = { role: profile.role, full_name: profile.full_name };
+  window.digitalLeapCurrentProfile = {
+    role: profile.role,
+    full_name: profile.full_name,
+    profile_picture_url: profile.profile_picture_url
+  };
 
   if (requiredRoles.length && !requiredRoles.includes(profile.role)) {
     location.replace(redirectForRole(profile.role));
