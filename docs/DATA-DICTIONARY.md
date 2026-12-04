@@ -5,8 +5,8 @@ The canonical column names, types and constraints are in the migration SQL. This
 | Table | Purpose | Key columns | Example |
 |---|---|---|---|
 | profiles | Authenticated user profile and role | id, full_name, role, student_number | Mamadu Kamara, student, 905001234 |
-| organizations | Placement host | name, sector, district, address | Orange SL, Telecommunications |
-| supervisors | Workplace supervisor | organization_id, name, phone, email | Ibrahim Bah, +232 76 123 456 |
+| organizations | Placement host | name, sector, district, area, address, contact_name, contact_phone, contact_email, is_active | Host organisation, Telecommunications |
+| supervisors | Workplace supervisor | organization_id, name, phone, email, position, is_active | Workplace supervisor, +232 76 123 456 |
 | internship_applications | Student application and coordinator decision | student_id, preferred_sector, preferred_district, preferred_organization_id, motivation, cv_url, status, review_reason, placement_id | ICT, Western Area Urban, under_review |
 | application_status_history | Append-only application status timeline | application_id, actor_id, old_status, new_status, reason | submitted → shortlisted |
 | notifications | In-app notifications | user_id, title, body, entity_type, entity_id, read_at | Application status updated |

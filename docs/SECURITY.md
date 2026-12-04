@@ -10,7 +10,7 @@ Supabase Auth verifies email and password sessions. Each session maps to a row i
 |---|---|---|---|
 | profiles | Own row; read own details | Read and manage | Own row |
 | organizations | Read | Read and write | Read |
-| supervisors | Read assigned organization where permitted | Read and write | Assigned records |
+| supervisors | Read assigned records where permitted | Read and write | Read only the row matching the authenticated email |
 | applications | Own rows | Read all | No access |
 | placements | Own rows; write draft or returned | Read, approve, return | Assigned placement read |
 | feedback | Own placement read | Read and write | Limited |
@@ -28,7 +28,7 @@ Students can create their own draft applications, submit them, and withdraw them
 
 Notifications can only be read by their recipient. Marking one read uses a database function that checks the authenticated user; clients cannot insert notifications directly.
 
-Workplace supervisors can read only the supervisor record whose email matches their authenticated JWT. Admins and coordinators can manage all supervisor records; supervisors cannot insert, update, or delete them.
+Workplace supervisors can read only the supervisor record whose email matches their authenticated JWT. The supervisors page relies on that row-level policy and does not provide supervisor write actions. Admins and coordinators can manage supervisor records and organisations through the staff workflows; supervisors cannot insert, update, or delete supervisor records.
 
 ## Threats
 
