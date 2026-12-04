@@ -25,13 +25,20 @@ function notice(message, kind = "warning") {
 function updateStaffShell() {
   const nav = document.querySelector(".sidebar .nav");
   if (nav) {
-    nav.setAttribute("aria-label", "Administration navigation");
-    nav.innerHTML = `<div class="nav-group"><div class="nav-group-label">LEAP office</div>
-      <a href="admin.html"><span class="nav-label">Dashboard</span></a>
-      <a href="applications.html"><span class="nav-label">Applications</span></a>
-      <a href="organizations.html" ${isOrganizationPage ? 'class="active" aria-current="page"' : ""}><span class="nav-label">Organisations</span></a>
-      <a href="supervisors.html" ${!isOrganizationPage ? 'class="active" aria-current="page"' : ""}><span class="nav-label">Supervisors</span></a>
-    </div>`;
+    const supervisor = profile.role === "supervisor";
+    nav.setAttribute("aria-label", supervisor ? "Supervisor navigation" : "Administration navigation");
+    nav.innerHTML = supervisor
+      ? `<div class="nav-group"><div class="nav-group-label">Workplace supervision</div>
+          <a href="placement-search.html">Assigned placements</a>
+          <a href="supervisors.html" class="active" aria-current="page">Supervisor record</a>
+        </div>`
+      : `<div class="nav-group"><div class="nav-group-label">LEAP office</div>
+          <a href="admin.html">Dashboard</a>
+          <a href="applications.html">Applications</a>
+          <a href="placement-search.html">Placements</a>
+          <a href="organizations.html" ${isOrganizationPage ? 'class="active" aria-current="page"' : ""}>Organisations</a>
+          <a href="supervisors.html" ${!isOrganizationPage ? 'class="active" aria-current="page"' : ""}>Supervisors</a>
+        </div>`;
   }
   document.querySelectorAll(".side-user strong,.top-profile-name").forEach(node => {
     node.textContent = profile.full_name || "LEAP office";
@@ -39,6 +46,8 @@ function updateStaffShell() {
   document.querySelectorAll(".side-user small").forEach(node => {
     node.textContent = profile.role === "admin" ? "Administrator" : profile.role === "coordinator" ? "LEAP coordinator" : "Workplace supervisor";
   });
+  const breadcrumb = document.querySelector(".breadcrumbs");
+  if (breadcrumb) breadcrumb.textContent = profile.role === "supervisor" ? "Supervisor portal" : "Administration";
 }
 
 function organizationForm(organization) {
