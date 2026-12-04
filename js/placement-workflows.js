@@ -87,6 +87,22 @@ function studentView() {
     </section>`;
 }
 
+function studentSearchView() {
+  const query = params.get("q")?.trim().toLowerCase() || "";
+  const matches = organizations.filter(item =>
+    `${item.name} ${item.sector} ${item.district}`.toLowerCase().includes(query)
+  );
+  return `<section class="panel">
+    <div class="panel-header"><div><h2>Active host organisations</h2><p class="panel-subtitle">Explore hosts recorded by the LEAP office.</p></div></div>
+    <div class="panel-body"><form id="placement-search-form" class="toolbar">
+      <label class="sr-only" for="placement-search-query">Search host organisations</label>
+      <input id="placement-search-query" name="q" type="search" value="${esc(params.get("q"))}" placeholder="Search organisation, sector, or district">
+      <button class="btn primary" type="submit">Search</button>
+    </form></div>
+    ${matches.length ? `<div class="table-wrap"><table><thead><tr><th>Organisation</th><th>Sector</th><th>District</th></tr></thead><tbody>${matches.map(item => `<tr><td>${esc(item.name)}</td><td>${esc(item.sector)}</td><td>${esc(item.district)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="panel-body"><p class="empty">${organizations.length ? "No host organisations match this search." : "No active host organisations are available yet. Contact the LEAP office or submit an application to discuss placement options."}</p><a class="btn primary" href="applications.html">Go to applications</a></div>`}
+  </section>`;
+}
+
 function detail(label, value) {
   return `<div class="detail-item"><small>${esc(label)}</small><strong>${esc(value || "Not provided")}</strong></div>`;
 }
@@ -130,26 +146,38 @@ function detailView(placement) {
 }
 
 async function load() {
-  const requiredRoles = route === "placement" ? ["student"] : route === "placement-management" ? ["admin", "coordinator"] : route === "placement-search" ? ["admin", "coordinator", "supervisor"] : ["student", "admin", "coordinator", "supervisor"];
+  const requiredRoles = route === "placement" ? ["student"] : route === "placement-management" ? ["admin", "coordinator"] : route === "placement-search" ? ["student", "admin", "coordinator", "supervisor"] : ["student", "admin", "coordinator", "supervisor"];
   const auth = await requireSession(requiredRoles);
   if (!auth.configured || !auth.session || !auth.profile) throw new Error("Sign in to access placement records.");
   session = auth.session;
   profile = auth.profile;
   updateShell();
 
+  if (route === "placement-search" && profile.role === "student") {
+    const result = await supabase.from("organizations")
+      .select("id,name,sector,district")
+      .eq("is_active", true)
+      .order("name");
+    if (result.error) throw result.error;
+    organizations = result.data || [];
+    root.innerHTML = studentSearchView();
+    return;
+  }
+
   const placementSelect = "id,student_id,organization_id,supervisor_id,job_title,department,what_i_do,district,street_area,landmark,gps_lat,gps_lng,start_date,expected_end_date,status,review_comments,created_at,updated_at";
   let query = supabase.from("placements").select(placementSelect).order("created_at", { ascending: false });
   if (profile.role === "student") query = query.eq("student_id", session.user.id);
+  let hasSupervisorRecord = true;
   if (profile.role === "supervisor") {
     const ownSupervisor = await supabase.from("supervisors").select("id").eq("email", session.user.email).maybeSingle();
     if (ownSupervisor.error) throw ownSupervisor.error;
     if (!ownSupervisor.data) {
-      placements = [];
+      hasSupervisorRecord = false;
     } else {
       query = query.eq("supervisor_id", ownSupervisor.data.id);
     }
   }
-  const placementResult = profile.role === "supervisor" && placements.length === 0
+  const placementResult = profile.role === "supervisor" && !hasSupervisorRecord
     ? { data: [], error: null }
     : await query;
   if (placementResult.error) throw placementResult.error;
