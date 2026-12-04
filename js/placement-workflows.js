@@ -67,6 +67,9 @@ function placementForm(placement) {
 function studentView() {
   const placement = placements[0];
   if (!placement) {
+    if (!organizations.length) {
+      return `<section class="panel"><div class="panel-body">${notice("No active host organisations are available for placement selection.")}<p>Submit an internship application or contact the LEAP office to arrange a host organisation before creating a placement.</p><a class="btn primary" href="applications.html">Go to applications</a></div></section>`;
+    }
     return `${notice("You do not have a placement record in Supabase yet.", "success")}<p>Enter your host organisation and placement details to create a draft for the LEAP office.</p>${placementForm()}`;
   }
   const canEdit = ["draft", "returned"].includes(placement.status);
