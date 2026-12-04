@@ -1,4 +1,3 @@
-import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 from uuid import UUID
@@ -7,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .auth import AuthenticatedUser, require_roles
 from .database import supabase_request
+from .geo import distance_metres
 
 
 router = APIRouter(prefix="/location", tags=["Coordinator tracking"])
@@ -66,21 +66,6 @@ async def audit_tracking_view(user: AuthenticatedUser, action: str, student_ids:
         ],
         prefer="return=minimal",
     )
-
-
-def distance_metres(latitude: float, longitude: float, workplace_lat: float | None, workplace_lng: float | None) -> float | None:
-    if workplace_lat is None or workplace_lng is None:
-        return None
-    earth_radius_m = 6_371_000
-    lat1, lat2 = math.radians(latitude), math.radians(workplace_lat)
-    delta_lat = lat2 - lat1
-    delta_lng = math.radians(workplace_lng - longitude)
-    haversine = (
-        math.sin(delta_lat / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin(delta_lng / 2) ** 2
-    )
-    haversine = min(1.0, max(0.0, haversine))
-    return round(earth_radius_m * 2 * math.atan2(math.sqrt(haversine), math.sqrt(1 - haversine)), 1)
 
 
 @router.get("/latest")
@@ -149,9 +134,9 @@ async def latest_locations(user: StaffUser) -> dict:
         distance = distance_metres(
             ping["latitude"],
             ping["longitude"],
-            placement.get("gps_lat") if placement else None,
-            placement.get("gps_lng") if placement else None,
-        ) if ping else None
+            placement["gps_lat"],
+            placement["gps_lng"],
+        ) if ping and placement and placement.get("gps_lat") is not None and placement.get("gps_lng") is not None else None
         result.append({
             "student_id": student_id,
             "student_name": student.get("full_name") or "Student",

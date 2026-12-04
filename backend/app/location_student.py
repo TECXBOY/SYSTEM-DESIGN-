@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .auth import AuthenticatedUser, require_roles
 from .database import supabase_request
+from .geo import distance_metres
 from .tracking_connections import tracking_connections
 
 
@@ -27,6 +28,15 @@ class LocationPing(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     accuracy_m: float = Field(gt=0)
     recorded_at: datetime
+
+
+class WorkplaceCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float = Field(gt=0)
+    photo_url: str | None = Field(default=None, max_length=2048)
 
 
 def parse_timestamp(value: str) -> datetime:
@@ -57,7 +67,6 @@ async def active_placement(student_id: str) -> dict:
 
 @router.post("/consent", status_code=status.HTTP_204_NO_CONTENT)
 async def set_location_consent(body: ConsentUpdate, user: StudentUser) -> None:
-    created_at = datetime.now(timezone.utc)
     await supabase_request(
         "POST",
         "location_consent",
@@ -112,6 +121,7 @@ async def submit_location_ping(body: LocationPing, user: StudentUser) -> dict[st
     if recent_rows and datetime.now(timezone.utc) - parse_timestamp(recent_rows[0]["created_at"]) < timedelta(seconds=10):
         raise HTTPException(status_code=429, detail="Location updates are limited to one every 10 seconds.")
 
+    created_at = datetime.now(timezone.utc)
     await supabase_request(
         "POST",
         "location_pings",
@@ -139,3 +149,47 @@ async def submit_location_ping(body: LocationPing, user: StudentUser) -> dict[st
         },
     )
     return {"status": "accepted"}
+
+
+@router.post("/checkin", status_code=status.HTTP_201_CREATED)
+async def check_in_at_workplace(body: WorkplaceCheckIn, user: StudentUser) -> dict:
+    if not all(math.isfinite(value) for value in (body.latitude, body.longitude, body.accuracy_m)):
+        raise HTTPException(status_code=422, detail="Coordinates and accuracy must be finite numbers.")
+    if body.accuracy_m > 100:
+        raise HTTPException(status_code=422, detail="Location accuracy must be 100 metres or better.")
+    if body.photo_url and not body.photo_url.startswith("https://res.cloudinary.com/"):
+        raise HTTPException(status_code=422, detail="Check-in photos must be hosted securely on Cloudinary.")
+
+    placement = await active_placement(str(user.id))
+    workplace_latitude = placement.get("gps_lat")
+    workplace_longitude = placement.get("gps_lng")
+    if workplace_latitude is None or workplace_longitude is None:
+        raise HTTPException(status_code=409, detail="The workplace does not have registered coordinates.")
+
+    distance = distance_metres(
+        body.latitude,
+        body.longitude,
+        workplace_latitude,
+        workplace_longitude,
+    )
+    verified = distance <= 200
+    rows = await supabase_request(
+        "POST",
+        "checkins",
+        payload={
+            "student_id": str(user.id),
+            "placement_id": placement["id"],
+            "latitude": body.latitude,
+            "longitude": body.longitude,
+            "distance_m": distance,
+            "status": "verified" if verified else "outside_workplace_area",
+            "photo_url": body.photo_url,
+        },
+        prefer="return=representation",
+    )
+    checkin_id = rows[0]["id"] if rows else None
+    return {
+        "status": "Verified" if verified else "Outside workplace area",
+        "distance_m": distance,
+        "checkin_id": checkin_id,
+    }
