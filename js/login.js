@@ -41,20 +41,43 @@ function render() {
     </main>`;
 }
 
-async function showError(error) {
+function showMessage(message) {
   const box = document.getElementById("auth-error");
   box.hidden = false;
-  box.textContent = friendlyAuthError(error);
+  box.textContent = message;
+}
+
+function showError(error) {
+  showMessage(friendlyAuthError(error));
 }
 
 async function redirectForSession(session) {
   if (!session) return;
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("role")
     .eq("id", session.user.id)
     .maybeSingle();
-  location.replace(profile?.role === "student" ? "dashboard.html" : "admin.html");
+  if (error) {
+    showError(error);
+    return;
+  }
+  if (!profile) {
+    showMessage("No Digital LEAP profile is linked to this account. Contact the LEAP office.");
+    return;
+  }
+  const destinations = {
+    student: "dashboard",
+    admin: "admin",
+    coordinator: "admin",
+    supervisor: "admin"
+  };
+  const destination = destinations[profile.role];
+  if (!destination) {
+    showMessage("This account has an unsupported role. Contact the LEAP office.");
+    return;
+  }
+  location.replace(destination);
 }
 
 render();
