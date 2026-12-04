@@ -3,6 +3,8 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .location_student import router as student_location_router
+
 
 def configured_origins() -> list[str]:
     origins = os.getenv(
@@ -25,6 +27,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.include_router(student_location_router)
 
 
 @app.get("/health", tags=["Operations"])
