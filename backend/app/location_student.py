@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .auth import AuthenticatedUser, require_roles
 from .database import supabase_request
 from .geo import distance_metres
+from .media import is_owned_cloudinary_asset
 from .tracking_connections import tracking_connections
 
 
@@ -157,8 +158,13 @@ async def check_in_at_workplace(body: WorkplaceCheckIn, user: StudentUser) -> di
         raise HTTPException(status_code=422, detail="Coordinates and accuracy must be finite numbers.")
     if body.accuracy_m > 100:
         raise HTTPException(status_code=422, detail="Location accuracy must be 100 metres or better.")
-    if body.photo_url and not body.photo_url.startswith("https://res.cloudinary.com/"):
-        raise HTTPException(status_code=422, detail="Check-in photos must be hosted securely on Cloudinary.")
+    if body.photo_url and not is_owned_cloudinary_asset(
+        body.photo_url,
+        "checkin_photo",
+        str(user.id),
+        "image",
+    ):
+        raise HTTPException(status_code=422, detail="Check-in photos must be uploaded to your Cloudinary check-in folder.")
 
     placement = await active_placement(str(user.id))
     workplace_latitude = placement.get("gps_lat")

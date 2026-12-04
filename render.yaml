@@ -21,3 +21,9 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: CLOUDINARY_CHECKIN_PHOTO_UPLOAD_PRESET
+        sync: false
+      - key: CLOUDINARY_REPORT_ATTACHMENT_UPLOAD_PRESET
+        sync: false
+      - key: CLOUDINARY_PROFILE_PICTURE_UPLOAD_PRESET
+        sync: false

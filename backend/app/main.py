@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .auth import authenticate_access_token
 from .location_student import router as student_location_router
+from .media import router as media_router
 from .tracking import router as tracking_router
 from .tracking_connections import tracking_connections
 
@@ -31,6 +32,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(student_location_router)
+app.include_router(media_router)
 app.include_router(tracking_router)
 
 
