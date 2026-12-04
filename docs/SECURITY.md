@@ -22,6 +22,12 @@ Supabase Auth verifies email and password sessions. Each session maps to a row i
 
 `public.current_role()` is a security-definer helper. It reads the profile without relying on user-editable metadata.
 
+## Application workflow
+
+Students can create their own draft applications, submit them, and withdraw them while review is pending. Only admins and coordinators can move submitted applications through review, shortlist, reject, or placement. The database trigger validates each transition and requires a reason for rejection. Status changes are written to `application_status_history`, audited in `audit_logs`, and notify the affected student. Application-to-placement conversion runs through a single database function that checks the selected active organisation and its active supervisor.
+
+Notifications can only be read by their recipient. Marking one read uses a database function that checks the authenticated user; clients cannot insert notifications directly.
+
 ## Threats
 
 | Threat | Mitigation |
