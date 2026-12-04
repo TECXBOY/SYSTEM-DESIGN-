@@ -30,12 +30,13 @@ export async function logout() {
 
 window.digitalLeapSignOut = logout;
 
-const page = location.pathname.split("/").pop() || "index.html";
-if (page !== "login.html" && page !== "404.html") {
+const route = location.pathname.split("/").filter(Boolean).pop() || "index";
+const page = route.replace(/\.html$/i, "");
+if (page !== "login" && page !== "404") {
   const pageRoles = {
-    "admin.html": ["admin", "coordinator", "supervisor"],
-    "organizations.html": ["admin", "coordinator"],
-    "supervisors.html": ["admin", "coordinator", "supervisor"]
+    admin: ["admin", "coordinator", "supervisor"],
+    organizations: ["admin", "coordinator"],
+    supervisors: ["admin", "coordinator", "supervisor"]
   };
   requireSession(pageRoles[page] || ["student", "admin", "coordinator"]);
 }

@@ -2,8 +2,8 @@ import { supabase } from "./supabaseClient.js";
 import { requireSession } from "./guard.js";
 
 const root = document.getElementById("organization-workflow-root");
-const page = location.pathname.split("/").pop();
-const isOrganizationPage = page === "organizations.html";
+const route = location.pathname.split("/").filter(Boolean).pop() || "index";
+const isOrganizationPage = route.replace(/\.html$/i, "") === "organizations";
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;",
   "<": "&lt;",

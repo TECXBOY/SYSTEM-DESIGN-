@@ -1,4 +1,5 @@
-const file=location.pathname.split('/').pop()||'index.html';
+const route=location.pathname.split('/').filter(Boolean).pop()||'index';
+const file=`${route.replace(/\.html$/i,'')}.html`;
 const icon=(name)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/icons/sprite.svg#${name}"></use></svg>`;
 const icons={grid:icon('home'),user:icon('profile'),file:icon('applications'),brief:icon('placement'),search:icon('search'),building:icon('organization'),pin:icon('visits'),check:icon('assessments'),chart:icon('reports'),refresh:icon('requests'),settings:icon('audit'),bell:icon('bell'),menu:icon('menu'),logout:icon('logout')};
 const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'Students','applications.html':'Applications','placement.html':'My Placement','placement-details.html':'My Placement','placement-management.html':'Placements','placement-search.html':'Placement search','organizations.html':'Organisations','supervisors.html':'Supervisors','visits.html':'Workplace visits','assessments.html':'Assessments','reports.html':'Reports','change-requests.html':'Change requests','settings.html':'Settings'};
