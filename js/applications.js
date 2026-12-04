@@ -134,6 +134,7 @@ function updateCoordinatorShell() {
       <a href="admin.html"><span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span></a>
       <a href="applications.html" class="active" aria-current="page"><span class="nav-icon">▤</span><span class="nav-label">Applications</span></a>
       <a href="placement-search.html"><span class="nav-icon">⌕</span><span class="nav-label">Placements</span></a>
+      <a href="live-tracking.html"><span class="nav-icon">⌖</span><span class="nav-label">Live Tracking</span></a>
       <a href="organizations.html"><span class="nav-icon">▧</span><span class="nav-label">Organisations</span></a>
       <a href="supervisors.html"><span class="nav-icon">♙</span><span class="nav-label">Supervisors</span></a>
     </div>`;

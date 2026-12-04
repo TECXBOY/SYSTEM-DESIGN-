@@ -4,7 +4,7 @@ const appRoot=document.getElementById('app');
 if(appRoot)appRoot.hidden=true;
 const icon=(name)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/icons/sprite.svg#${name}"></use></svg>`;
 const icons={grid:icon('home'),user:icon('profile'),file:icon('applications'),brief:icon('placement'),search:icon('search'),building:icon('organization'),pin:icon('visits'),check:icon('assessments'),chart:icon('reports'),refresh:icon('requests'),settings:icon('audit'),bell:icon('bell'),menu:icon('menu'),logout:icon('logout')};
-const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'Students','applications.html':'Applications','placement.html':'My Placement','placement-details.html':'My Placement','placement-management.html':'Placements','placement-search.html':'Placement search','organizations.html':'Organisations','supervisors.html':'Supervisors','visits.html':'Workplace visits','assessments.html':'Assessments','reports.html':'Reports','change-requests.html':'Change requests','settings.html':'Settings'};
+const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'Students','applications.html':'Applications','placement.html':'My Placement','placement-details.html':'My Placement','placement-management.html':'Placements','placement-search.html':'Placement search','organizations.html':'Organisations','supervisors.html':'Supervisors','live-tracking.html':'Live Tracking','visits.html':'Workplace visits','assessments.html':'Assessments','reports.html':'Reports','change-requests.html':'Change requests','settings.html':'Settings'};
 function genericPage(type) {
   if (type === 'students.html') return `${pageHeading('Student management', 'Students in the placement demonstration.')}<section class="panel"><div class="panel-header"><h2>Student directory</h2></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Email</th><th>Phone</th></tr></thead><tbody>${db.students.map(s => `<tr><td>${E(s.name)}</td><td>${E(s.id)}</td><td>${E(s.email)}</td><td>${E(s.phone)}</td></tr>`).join('')}</tbody></table></div></section>`;
   if (type === 'supervisors.html') return `${pageHeading('Supervisors', 'Manage workplace supervisor records.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading supervisors…</div></div>`;
@@ -106,6 +106,7 @@ function render(){
   else if(file==='placement-management.html')content=`${pageHeading('Placement management','Review and manage student internship placements.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placements…</div></div>`;
   else if(file==='placement-details.html')content=`${pageHeading('Placement details','View your placement information.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placement details…</div></div>`;
   else if(file==='organizations.html')content=`${pageHeading('Organisations','Manage host organisations and their locations.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading organisations…</div></div>`;
+  else if(file==='live-tracking.html')content=`${pageHeading('Live Tracking','View locations shared by your assigned students.')}<div id="live-tracking-root"><div class="empty" role="status">Loading live locations…</div></div>`;
   else if(file==='change-requests.html')content=requestsPage();
   else if(['applications.html','visits.html','assessments.html','reports.html'].includes(file))content=file==='reports.html'?genericPage(file):studentModule(file);
   else content=genericPage(file);
@@ -183,7 +184,7 @@ window.digitalLeapApplyRoleLayout=profile=>{
   if(!isStudent&&nav&&bottom){
     const items=role==='supervisor'
       ?[['Assigned placements','placement-search.html','search'],['Supervisor record','supervisors.html','user']]
-      :[['Dashboard','admin.html','grid'],['Applications','applications.html','file'],['Placements','placement-search.html','search'],['Organisations','organizations.html','building'],['Supervisors','supervisors.html','user']];
+      :[['Dashboard','admin.html','grid'],['Applications','applications.html','file'],['Placements','placement-search.html','search'],['Live Tracking','live-tracking.html','pin'],['Organisations','organizations.html','building'],['Supervisors','supervisors.html','user']];
     const currentPage=(location.pathname.split('/').filter(Boolean).pop()||'index').replace(/\.html$/i,'');
     const matches=(href)=>{
       const target=href.split('?')[0].replace(/\.html$/i,'');

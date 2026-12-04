@@ -210,7 +210,7 @@ function setupLocationSharing(session, activePlacement) {
       return;
     }
     stop.hidden = false;
-    status.textContent = "Sharing live";
+    status.textContent = "Requesting location permission…";
   };
 
   toggle.addEventListener("change", async () => {

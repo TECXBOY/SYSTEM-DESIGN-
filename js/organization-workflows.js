@@ -36,6 +36,7 @@ function updateStaffShell() {
           <a href="admin.html">Dashboard</a>
           <a href="applications.html">Applications</a>
           <a href="placement-search.html">Placements</a>
+          <a href="live-tracking.html">Live Tracking</a>
           <a href="organizations.html" ${isOrganizationPage ? 'class="active" aria-current="page"' : ""}>Organisations</a>
           <a href="supervisors.html" ${!isOrganizationPage ? 'class="active" aria-current="page"' : ""}>Supervisors</a>
         </div>`;

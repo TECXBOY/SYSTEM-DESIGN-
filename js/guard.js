@@ -123,6 +123,7 @@ if (page !== "login" && page !== "404") {
     applications: ["student", "admin", "coordinator"],
     "change-requests": ["admin", "coordinator"],
     settings: ["admin", "coordinator"],
+    "live-tracking": ["admin", "coordinator"],
     "placement-search": ["student", "admin", "coordinator", "supervisor"],
     "placement-details": ["student", "admin", "coordinator", "supervisor"]
   };
