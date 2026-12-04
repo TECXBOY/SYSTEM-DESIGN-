@@ -140,6 +140,11 @@ document.addEventListener('click',e=>{
   if(e.target.id==='admin-backdrop'){setSidebarOpen(false);return}
   const t=e.target.closest('button,a');
   if(!t)return;
+  if(t.matches('.admin-nav a[href="#applications"]')){
+    e.preventDefault();
+    location.href='applications.html';
+    return;
+  }
   const d=document.getElementById('admin-dialog');
   if(t.id==='admin-menu')setSidebarOpen(!document.getElementById('admin-sidebar').classList.contains('open'));
   if(t.id==='sidebar-toggle'){

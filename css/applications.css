@@ -1,0 +1,105 @@
+.application-list {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.application-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
+
+.application-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.application-card h3,
+.application-card h4,
+.application-drawer h3 {
+  margin: 0;
+}
+
+.application-card p {
+  margin: 0;
+}
+
+.application-history {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border-left: 2px solid var(--platform-grey);
+  list-style: none;
+}
+
+.application-history li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.application-history time,
+.application-history p {
+  color: var(--slate);
+  font-size: 0.875rem;
+}
+
+.application-history p {
+  margin: 0;
+}
+
+dialog.application-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(34rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--drawer-shadow);
+}
+
+dialog.application-drawer::backdrop {
+  background: rgb(11 11 13 / 45%);
+}
+
+.application-drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: var(--border);
+  background: var(--white);
+}
+
+.application-drawer-head h2 {
+  margin: var(--space-2) 0 0;
+}
+
+.application-drawer-body {
+  display: grid;
+  gap: var(--space-4);
+  max-height: calc(100dvh - 5rem);
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.application-drawer-body > p {
+  margin: 0;
+}
+
+.application-drawer-body form {
+  display: grid;
+  gap: var(--space-4);
+}
