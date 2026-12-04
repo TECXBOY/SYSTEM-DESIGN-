@@ -1,5 +1,7 @@
 const route=location.pathname.split('/').filter(Boolean).pop()||'index';
 const file=`${route.replace(/\.html$/i,'')}.html`;
+const appRoot=document.getElementById('app');
+if(appRoot)appRoot.hidden=true;
 const icon=(name)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="./assets/icons/sprite.svg#${name}"></use></svg>`;
 const icons={grid:icon('home'),user:icon('profile'),file:icon('applications'),brief:icon('placement'),search:icon('search'),building:icon('organization'),pin:icon('visits'),check:icon('assessments'),chart:icon('reports'),refresh:icon('requests'),settings:icon('audit'),bell:icon('bell'),menu:icon('menu'),logout:icon('logout')};
 const pageTitles={'index.html':'Home','dashboard.html':'Home','students.html':'Students','applications.html':'Applications','placement.html':'My Placement','placement-details.html':'My Placement','placement-management.html':'Placements','placement-search.html':'Placement search','organizations.html':'Organisations','supervisors.html':'Supervisors','visits.html':'Workplace visits','assessments.html':'Assessments','reports.html':'Reports','change-requests.html':'Change requests','settings.html':'Settings'};
@@ -15,7 +17,7 @@ function genericPage(type) {
   const names = { 'applications.html': 'Internship applications', 'visits.html': 'Workplace visits', 'assessments.html': 'Assessments' };
   return `${pageHeading(names[type] || 'Dashboard', 'This area is outside the placement module demonstration.')}<div class="notice">${E(names[type] || 'This module')} is not available here. Placement records are available in the placement management module.</div>${btn('Go to placement management', 'placement-management.html', 'primary')}`;
 }
-const studentNav=[['Home','dashboard.html','grid'],['My Placement','placement.html','brief'],['Applications','applications.html','file'],['Reports','reports.html','chart'],['Profile','dashboard.html?view=profile','user']];
+const studentNav=[['Home','dashboard.html','grid'],['Find host organisations','placement-search.html','search'],['My Placement','placement.html','brief'],['Applications','applications.html','file'],['Reports','reports.html','chart'],['Profile','dashboard.html?view=profile','user']];
 function studentView(view){const s=student('905001238'),p=db.placements.find(x=>x.studentId===s?.id),o=organization(p?.organizationId),l=locationFor(p?.locationId);const item=(k,v)=>`<div class="detail-item"><small>${E(k)}</small><strong>${E(v||'Not provided')}</strong></div>`;if(view==='profile')return `${pageHeading('My profile','Your student information on record.')}<section class="panel"><div class="panel-header"><h2>Student details</h2></div><div class="detail-block"><div class="detail-grid">${item('Full name',s?.name)}${item('Student ID',s?.id)}${item('Email',s?.email)}${item('Phone',s?.phone)}${item('Department',s?.department)}</div></div></section>`;if(view==='organization')return `${pageHeading('My organization','Your internship host and workplace location.')}<section class="panel"><div class="panel-header"><h2>${E(o?.name||'No organization assigned')}</h2></div><div class="detail-block"><div class="detail-grid">${item('Sector',o?.type)}${item('District',l?.district)}${item('Address',l?.address)}${item('Landmark',l?.landmark)}</div></div></section>`;if(view==='supervisor')return `${pageHeading('My supervisor','Your workplace supervisor’s contact information.')}<section class="panel"><div class="panel-header"><h2>Workplace supervisor</h2></div><div class="detail-block"><div class="detail-grid">${item('Name',p?.supervisorName)}${item('Organization',o?.name)}${item('Phone',p?.supervisorPhone)}${item('Email',p?.supervisorEmail)}</div></div></section>`;return `${pageHeading('Student dashboard','Your internship at a glance.') }<div class="welcome"><div><h2>Welcome back, ${E(s?.name?.split(' ')[0]||'student')}.</h2><p>Keep your placement details up to date and follow your internship progress.</p></div></div><div class="section-head"><div><h2>Your placement</h2><p>Information recorded for your internship</p></div></div><div class="stats">${stat('Placement status',badge(p?.status||'Not placed'),icons.file)}${stat('Organization',E(o?.name||'Not assigned'),icons.building)}${stat('Workplace visits',(db.visits||[]).filter(x=>x.studentId===s?.id).length,icons.pin)}${stat('Assessments',(db.assessments||[]).filter(x=>x.studentId===s?.id).length,icons.check)}</div><section class="panel" style="margin-top:20px"><div class="panel-header"><div><h2>Next steps</h2><p class="panel-subtitle">Review your placement information before submitting it to the LEAP office.</p></div>${btn('View placement','placement.html','primary')}</div></section>`}
 function studentModule(type) {
   if (type === 'applications.html') return `${pageHeading('Internship applications', 'Apply for an internship and follow each review decision.')}<div id="application-workflow-root"><div class="empty" role="status">Loading applications…</div></div>`;
@@ -112,7 +114,7 @@ function render(){
     const selected=(url==='dashboard.html'&&activeFile==='dashboard.html'&&!location.search)||(url===activeFile)||(url==='placement.html'&&activeFile==='placement-details.html')||(url.includes('?view=profile')&&location.search.includes('view=profile'));
     return `<a href="${url}" class="${selected?'active':''}" ${selected?'aria-current="page"':''} title="${label}"><span class="nav-icon">${icons[symbol]}</span><span class="nav-label">${label}</span></a>`;
   }).join('');
-  const bottomItems=[studentNav[0],studentNav[1],studentNav[3],studentNav[4]];
+  const bottomItems=[studentNav[0],studentNav[1],studentNav[2],studentNav[3]];
   const bottomMarkup=bottomItems.map(([label,url,symbol])=>{
     const selected=(url==='dashboard.html'&&activeFile==='dashboard.html'&&!location.search)||(url===activeFile)||(url==='placement.html'&&activeFile==='placement-details.html')||(url.includes('?view=profile')&&location.search.includes('view=profile'));
     return `<a href="${url}" ${selected?'aria-current="page"':''}>${icons[symbol]}<span>${label}</span></a>`;
@@ -156,6 +158,67 @@ function render(){
   document.getElementById('app-shell').classList.toggle('is-collapsed',collapsed&&innerWidth>=1024);
 }
 render();
+window.digitalLeapShowAuthError=message=>{
+  if(!appRoot)return;
+  appRoot.innerHTML=`<main class="content"><div class="notice warning" role="alert"></div></main>`;
+  appRoot.querySelector('[role="alert"]').textContent=message;
+  appRoot.hidden=false;
+};
+window.digitalLeapApplyRoleLayout=profile=>{
+  const role=profile?.role;
+  const roleNames={admin:'Administrator',coordinator:'LEAP coordinator',supervisor:'Workplace supervisor',student:'Student'};
+  if(!roleNames[role]){
+    window.digitalLeapShowAuthError('Your account role is not recognized. Contact the LEAP office.');
+    return;
+  }
+  const shell=document.getElementById('app-shell');
+  const sidebar=document.getElementById('sidebar');
+  const nav=sidebar?.querySelector('.nav');
+  const bottom=document.querySelector('.bottom-nav');
+  const isStudent=role==='student';
+  shell?.classList.toggle('is-student',isStudent);
+  shell?.classList.toggle('is-admin',!isStudent);
+  shell?.classList.toggle('is-supervisor',role==='supervisor');
+  sidebar?.setAttribute('aria-label',isStudent?'Student navigation':role==='supervisor'?'Supervisor navigation':'Administration navigation');
+  if(!isStudent&&nav&&bottom){
+    const items=role==='supervisor'
+      ?[['Assigned placements','placement-search.html','search'],['Supervisor record','supervisors.html','user']]
+      :[['Dashboard','admin.html','grid'],['Applications','applications.html','file'],['Placements','placement-search.html','search'],['Organisations','organizations.html','building'],['Supervisors','supervisors.html','user']];
+    const currentPage=(location.pathname.split('/').filter(Boolean).pop()||'index').replace(/\.html$/i,'');
+    const matches=(href)=>{
+      const target=href.split('?')[0].replace(/\.html$/i,'');
+      if(target===currentPage)return true;
+      return target==='placement-search'&&['placement-management','placement-details'].includes(currentPage);
+    };
+    const link=([label,href,symbol])=>`<a href="${href}" class="${matches(href)?'active':''}" ${matches(href)?'aria-current="page"':''}><span class="nav-icon">${icons[symbol]}</span><span class="nav-label">${label}</span></a>`;
+    nav.setAttribute('aria-label',role==='supervisor'?'Supervisor portal':'Administration portal');
+    nav.innerHTML=`<div class="nav-group"><div class="nav-group-label">${role==='supervisor'?'Workplace supervision':'LEAP office'}</div>${items.map(link).join('')}</div>`;
+    const quickItems=items.slice(0,4);
+    bottom.setAttribute('aria-label',role==='supervisor'?'Supervisor quick navigation':'Administration quick navigation');
+    bottom.innerHTML=quickItems.map(([label,href,symbol])=>`<a href="${href}" ${matches(href)?'aria-current="page"':''}>${icons[symbol]}<span>${label}</span></a>`).join('');
+  }
+  document.querySelectorAll('.side-user strong,.top-profile-name').forEach(node=>{node.textContent=profile.full_name||'Digital LEAP user'});
+  document.querySelectorAll('.side-user small').forEach(node=>{node.textContent=roleNames[role]});
+  const initials=(profile.full_name||'DL').split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  document.querySelectorAll('.side-user .avatar,.top-profile .avatar').forEach(node=>{node.textContent=initials});
+  const breadcrumb=document.querySelector('.breadcrumbs');
+  if(breadcrumb)breadcrumb.textContent=isStudent?'Student portal':role==='supervisor'?'Supervisor portal':'Administration';
+  if(isStudent&&(location.pathname.split('/').filter(Boolean).pop()||'').replace(/\.html$/i,'')==='placement-search'){
+    const heading=document.querySelector('.content .page-heading h1');
+    const description=document.querySelector('.content .page-heading p');
+    if(heading)heading.textContent='Find host organisations';
+    if(description)description.textContent='Search active organisations registered with the LEAP office.';
+  }
+  const profileLink=document.querySelector('.top-profile');
+  if(profileLink){
+    profileLink.href=isStudent?'dashboard.html?view=profile':role==='supervisor'?'supervisors.html':'admin.html';
+    profileLink.setAttribute('aria-label',isStudent?'Open profile':'Open account workspace');
+  }
+  const home=document.querySelector('.brand a:first-child');
+  if(home)home.href=isStudent?'dashboard.html':role==='supervisor'?'placement-search.html':'admin.html';
+  if(sidebar)sidebar.setAttribute('aria-hidden',String(innerWidth<768));
+  if(appRoot)appRoot.hidden=false;
+};
 document.addEventListener('click',event=>{
   const target=event.target.closest('button,a,.backdrop');
   if(!target)return;
