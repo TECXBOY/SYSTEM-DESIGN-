@@ -22,6 +22,13 @@ erDiagram
   PROFILES ||--o{ CHANGE_REQUESTS : requests
   PROFILES o|--o{ AUDIT_LOGS : performs
   PROFILES o|--o{ APPLICATION_STATUS_HISTORY : changes
+  PROFILES ||--o| LOCATION_CONSENT : controls
+  PROFILES ||--o{ LOCATION_PINGS : shares
+  PLACEMENTS ||--o{ LOCATION_PINGS : locates
+  PROFILES ||--o{ CHECKINS : records
+  PLACEMENTS ||--o{ CHECKINS : receives
+  PROFILES ||--o{ COORDINATOR_ASSIGNMENTS : coordinates
+  PROFILES ||--o{ COORDINATOR_ASSIGNMENTS : assigns_student
 ```
 
 | Relationship | Cardinality | Foreign key | Delete rule | Why |
@@ -39,3 +46,11 @@ erDiagram
 | Placement to assessments | 1:M | `placement_id` | Cascade | Assessments are event records |
 | Placement to reports | 1:M | `placement_id` | Cascade | Weekly and final reports belong to a placement |
 | Placement to change requests | 1:M | `placement_id` | Cascade | A placement records its change history |
+| Student to location consent | 1:0..1 | `location_consent.student_id` | Cascade | One current opt-in choice per student |
+| Student to location pings | 1:M | `location_pings.student_id` | Cascade | Time-stamped live locations retained for 30 days |
+| Placement to location pings | 1:M | `location_pings.placement_id` | Cascade | Pings are tied to the internship active when recorded |
+| Student to workplace check-ins | 1:M | `checkins.student_id` | Cascade | One-time workplace verification events |
+| Placement to workplace check-ins | 1:M | `checkins.placement_id` | Cascade | Check-ins belong to the relevant internship |
+| Coordinator and student | M:N | `coordinator_assignments` | Cascade | Limits coordinator map, history, and WebSocket access |
+
+Profile pictures are Cloudinary URLs in `profiles.profile_picture_url`; report attachments use `reports.file_url`, and check-in photos use `checkins.photo_url`. File bytes are not stored in Postgres.
