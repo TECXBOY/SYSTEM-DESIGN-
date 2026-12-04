@@ -142,6 +142,7 @@ document.addEventListener('click',e=>{
   if(!t)return;
   const workflowPages={
     applications:'applications.html',
+    placements:'placement-search.html',
     organizations:'organizations.html',
     supervisors:'supervisors.html'
   };

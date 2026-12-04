@@ -36,7 +36,11 @@ if (page !== "login" && page !== "404") {
   const pageRoles = {
     admin: ["admin", "coordinator", "supervisor"],
     organizations: ["admin", "coordinator"],
-    supervisors: ["admin", "coordinator", "supervisor"]
+    supervisors: ["admin", "coordinator", "supervisor"],
+    placement: ["student"],
+    "placement-management": ["admin", "coordinator"],
+    "placement-search": ["admin", "coordinator", "supervisor"],
+    "placement-details": ["student", "admin", "coordinator", "supervisor"]
   };
   requireSession(pageRoles[page] || ["student", "admin", "coordinator"]);
 }

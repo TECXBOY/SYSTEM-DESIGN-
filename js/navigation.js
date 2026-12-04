@@ -99,10 +99,10 @@ function render(){
   const title=pageTitles[activeFile]||'Home';
   let content;
   if(['index.html','dashboard.html'].includes(file)){content='<div id="student-account-root"><div class="empty" role="status">Loading your Supabase account…</div></div>'}
-  else if(file==='placement.html')content=placementForm();
-  else if(file==='placement-search.html')content=searchPage();
-  else if(file==='placement-management.html')content=management();
-  else if(file==='placement-details.html')content=detailPage();
+  else if(file==='placement.html')content=`${pageHeading('Placement information','Manage your internship placement details.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placement information…</div></div>`;
+  else if(file==='placement-search.html')content=`${pageHeading('Placement search','Find placement records in Digital LEAP.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placements…</div></div>`;
+  else if(file==='placement-management.html')content=`${pageHeading('Placement management','Review and manage student internship placements.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placements…</div></div>`;
+  else if(file==='placement-details.html')content=`${pageHeading('Placement details','View your placement information.')}<div id="placement-workflow-root"><div class="empty" role="status">Loading placement details…</div></div>`;
   else if(file==='organizations.html')content=`${pageHeading('Organisations','Manage host organisations and their locations.')}<div id="organization-workflow-root"><div class="empty" role="status">Loading organisations…</div></div>`;
   else if(file==='change-requests.html')content=requestsPage();
   else if(['applications.html','visits.html','assessments.html','reports.html'].includes(file))content=file==='reports.html'?genericPage(file):studentModule(file);

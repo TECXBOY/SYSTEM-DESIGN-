@@ -1,5 +1,6 @@
 // These separate collections mirror the proposed relational entities. This is demo storage, not a database.
 const STORAGE_KEY = 'digital-leap-demo-v1';
+const backendPage = document.body?.dataset.backendPage === 'true';
 const seedData = {
   students: [
     {id:'905001234',name:'Mamadu Kamara',email:'mamadu.kamara@limkokwing.edu.sl',phone:'+232 76 123 456'},
@@ -27,9 +28,9 @@ const seedData = {
   ],
   requests: []
 };
-function loadData(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(seedData)}catch{return structuredClone(seedData)}}
+function loadData(){if(backendPage)return {students:[],organizations:[],locations:[],placements:[],requests:[]};try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(seedData)}catch{return structuredClone(seedData)}}
 let db=loadData();
-function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(db))}
+function saveData(){if(backendPage)throw new Error('Local demo storage is disabled on this page.');localStorage.setItem(STORAGE_KEY,JSON.stringify(db))}
 function getRole(){return 'Student'}
 function setRole(role){return}
 function isReviewer(){return false}
