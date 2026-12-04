@@ -1,9 +1,12 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
+from .auth import authenticate_access_token
 from .location_student import router as student_location_router
+from .tracking import router as tracking_router
+from .tracking_connections import tracking_connections
 
 
 def configured_origins() -> list[str]:
@@ -28,8 +31,48 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(student_location_router)
+app.include_router(tracking_router)
 
 
 @app.get("/health", tags=["Operations"])
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "digital-leap-api"}
+
+
+@app.websocket("/ws/tracking")
+async def tracking_websocket(websocket: WebSocket) -> None:
+    if websocket.headers.get("origin") not in configured_origins():
+        await websocket.close(code=4403)
+        return
+
+    offered_protocols = [
+        item.strip()
+        for item in websocket.headers.get("sec-websocket-protocol", "").split(",")
+        if item.strip()
+    ]
+    if len(offered_protocols) != 2 or offered_protocols[0] != "bearer":
+        await websocket.close(code=4401)
+        return
+
+    try:
+        user = await authenticate_access_token(offered_protocols[1])
+    except HTTPException as error:
+        if error.status_code >= 500:
+            await websocket.close(code=1011)
+        else:
+            await websocket.close(code=4403 if error.status_code == 403 else 4401)
+        return
+
+    if user.role not in {"admin", "coordinator"}:
+        await websocket.close(code=4403)
+        return
+
+    await websocket.accept(subprotocol="bearer")
+    tracking_connections.connect(websocket, user)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        tracking_connections.disconnect(websocket, user)

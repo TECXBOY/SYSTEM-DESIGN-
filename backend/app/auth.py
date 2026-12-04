@@ -22,15 +22,7 @@ class AuthenticatedUser:
     full_name: str
 
 
-async def require_user(
-    credentials: Annotated[
-        HTTPAuthorizationCredentials | None,
-        Depends(bearer_scheme),
-    ],
-) -> AuthenticatedUser:
-    if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(status_code=401, detail="A valid bearer token is required.")
-
+async def authenticate_access_token(access_token: str) -> AuthenticatedUser:
     base_url, service_key = supabase_settings()
     try:
         async with httpx.AsyncClient(timeout=10) as client:
@@ -38,7 +30,7 @@ async def require_user(
                 f"{base_url}/auth/v1/user",
                 headers={
                     "apikey": service_key,
-                    "Authorization": f"Bearer {credentials.credentials}",
+                    "Authorization": f"Bearer {access_token}",
                 },
             )
     except httpx.RequestError as error:
@@ -73,6 +65,17 @@ async def require_user(
         role=profile["role"],
         full_name=profile.get("full_name") or "Digital LEAP user",
     )
+
+
+async def require_user(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ],
+) -> AuthenticatedUser:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(status_code=401, detail="A valid bearer token is required.")
+    return await authenticate_access_token(credentials.credentials)
 
 
 def require_roles(*allowed_roles: str):

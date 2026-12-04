@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .auth import AuthenticatedUser, require_roles
 from .database import supabase_request
+from .tracking_connections import tracking_connections
 
 
 router = APIRouter(prefix="/location", tags=["Student location"])
@@ -56,6 +57,7 @@ async def active_placement(student_id: str) -> dict:
 
 @router.post("/consent", status_code=status.HTTP_204_NO_CONTENT)
 async def set_location_consent(body: ConsentUpdate, user: StudentUser) -> None:
+    created_at = datetime.now(timezone.utc)
     await supabase_request(
         "POST",
         "location_consent",
@@ -122,5 +124,18 @@ async def submit_location_ping(body: LocationPing, user: StudentUser) -> dict[st
             "recorded_at": recorded_at.isoformat(),
         },
         prefer="return=minimal",
+    )
+    await tracking_connections.broadcast_to_student(
+        user.id,
+        {
+            "type": "location_ping",
+            "student_id": str(user.id),
+            "placement_id": placement["id"],
+            "latitude": body.latitude,
+            "longitude": body.longitude,
+            "accuracy_m": body.accuracy_m,
+            "recorded_at": recorded_at.isoformat(),
+            "created_at": created_at.isoformat(),
+        },
     )
     return {"status": "accepted"}
