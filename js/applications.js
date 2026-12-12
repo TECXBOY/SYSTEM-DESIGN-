@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession } from "./guard.js";
+import { authReady } from "./guard.js";
 
 const root = document.getElementById("application-workflow-root");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -125,27 +125,6 @@ function coordinatorView() {
     <dialog id="application-drawer" class="application-drawer" aria-labelledby="application-drawer-title"></dialog>`;
 }
 
-function updateCoordinatorShell() {
-  const roleNames = { admin: "Administrator", coordinator: "LEAP coordinator" };
-  const nav = document.querySelector(".sidebar .nav");
-  if (nav) {
-    nav.setAttribute("aria-label", "Administration navigation");
-    nav.innerHTML = `<div class="nav-group"><div class="nav-group-label">LEAP office</div>
-      <a href="admin.html"><span class="nav-icon">⌂</span><span class="nav-label">Dashboard</span></a>
-      <a href="applications.html" class="active" aria-current="page"><span class="nav-icon">▤</span><span class="nav-label">Applications</span></a>
-      <a href="placement-search.html"><span class="nav-icon">⌕</span><span class="nav-label">Placements</span></a>
-      <a href="live-tracking.html"><span class="nav-icon">⌖</span><span class="nav-label">Live Tracking</span></a>
-      <a href="organizations.html"><span class="nav-icon">▧</span><span class="nav-label">Organisations</span></a>
-      <a href="supervisors.html"><span class="nav-icon">♙</span><span class="nav-label">Supervisors</span></a>
-    </div>`;
-  }
-  document.querySelectorAll(".side-user strong").forEach(node => { node.textContent = profile.full_name || "LEAP office"; });
-  document.querySelectorAll(".side-user small").forEach(node => { node.textContent = roleNames[profile.role] || profile.role; });
-  document.querySelectorAll(".top-profile-name").forEach(node => { node.textContent = profile.full_name || "LEAP office"; });
-  const breadcrumb = document.querySelector(".breadcrumbs");
-  if (breadcrumb) breadcrumb.textContent = "Administration";
-}
-
 async function load() {
   if (!supabase) throw new Error("Supabase is not configured for this deployment.");
   root.innerHTML = `<div class="empty" role="status">Loading applications…</div>`;
@@ -183,7 +162,6 @@ async function load() {
   if (profile.role === "student") {
     root.innerHTML = studentView();
   } else if (["admin", "coordinator"].includes(profile.role)) {
-    updateCoordinatorShell();
     root.innerHTML = coordinatorView();
   } else {
     root.innerHTML = notice("Your account role cannot access application workflows.");
@@ -381,7 +359,7 @@ root?.addEventListener("click", async event => {
 });
 
 try {
-  const auth = await requireSession(["student", "admin", "coordinator"]);
+  const auth = await authReady;
   session = auth.session;
   profile = auth.profile;
   if (!auth.configured) throw new Error("Supabase is not configured for this deployment.");

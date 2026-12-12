@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -56,8 +57,9 @@ async def tracking_websocket(websocket: WebSocket) -> None:
         await websocket.close(code=4401)
         return
 
+    access_token = offered_protocols[1]
     try:
-        user = await authenticate_access_token(offered_protocols[1])
+        user = await authenticate_access_token(access_token)
     except HTTPException as error:
         if error.status_code >= 500:
             await websocket.close(code=1011)
@@ -73,7 +75,21 @@ async def tracking_websocket(websocket: WebSocket) -> None:
     tracking_connections.connect(websocket, user)
     try:
         while True:
-            await websocket.receive_text()
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=30)
+            except TimeoutError:
+                try:
+                    refreshed_user = await authenticate_access_token(access_token)
+                except HTTPException as error:
+                    if error.status_code >= 500:
+                        await websocket.close(code=1011)
+                    else:
+                        await websocket.close(code=4403 if error.status_code == 403 else 4401)
+                    return
+
+                if refreshed_user.id != user.id or refreshed_user.role not in {"admin", "coordinator"}:
+                    await websocket.close(code=4403)
+                    return
     except WebSocketDisconnect:
         pass
     finally:

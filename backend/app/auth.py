@@ -52,7 +52,7 @@ async def authenticate_access_token(access_token: str) -> AuthenticatedUser:
         "profiles",
         params={
             "id": f"eq.{user_id}",
-            "select": "id,role,full_name",
+            "select": "id,role,full_name,is_active",
             "limit": "1",
         },
     )
@@ -60,6 +60,9 @@ async def authenticate_access_token(access_token: str) -> AuthenticatedUser:
         raise HTTPException(status_code=403, detail="This account has no Digital LEAP profile.")
 
     profile = profiles[0]
+    if profile.get("is_active") is not True:
+        raise HTTPException(status_code=403, detail="This Digital LEAP account is inactive.")
+
     return AuthenticatedUser(
         id=user_id,
         role=profile["role"],

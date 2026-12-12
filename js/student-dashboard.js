@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession } from "./guard.js";
+import { authReady } from "./guard.js";
 import { BACKEND_URL } from "./config.js";
 import { uploadToCloudinary } from "./media.js";
 
@@ -312,7 +312,7 @@ function setupLocationSharing(session, activePlacement) {
 
 async function load() {
   if (!supabase) throw new Error("Supabase is not configured for this deployment.");
-  const auth = await requireSession(["student"]);
+  const auth = await authReady;
   if (!auth.session || !auth.profile) throw new Error("Sign in with a student account to view this page.");
 
   const { data: profile, error: profileError } = await supabase.from("profiles")

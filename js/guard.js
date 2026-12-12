@@ -116,8 +116,7 @@ export async function logout() {
 
 window.digitalLeapSignOut = logout;
 
-if (page !== "login" && page !== "404") {
-  const pageRoles = {
+const pageRoles = {
     admin: ["admin", "coordinator"],
     students: ["admin", "coordinator"],
     organizations: ["admin", "coordinator"],
@@ -130,8 +129,13 @@ if (page !== "login" && page !== "404") {
     "live-tracking": ["admin", "coordinator"],
     "placement-search": ["student", "admin", "coordinator", "supervisor"],
     "placement-details": ["student", "admin", "coordinator", "supervisor"]
-  };
-  requireSession(pageRoles[page] || ["student"]).catch(error => {
-    console.error("[Digital LEAP] Route authorization failed.", error);
-  });
-}
+};
+
+export const authReady = page === "login" || page === "404"
+  ? Promise.resolve({ configured: true, session: null, profile: null })
+  : requireSession(pageRoles[page] || ["student"]);
+
+window.digitalLeapAuthReady = authReady;
+authReady.catch(error => {
+  console.error("[Digital LEAP] Route authorization failed.", error);
+});

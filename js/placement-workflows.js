@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession } from "./guard.js";
+import { authReady } from "./guard.js";
 
 const root = document.getElementById("placement-workflow-root");
 const route = (location.pathname.split("/").filter(Boolean).pop() || "index").replace(/\.html$/i, "");
@@ -146,8 +146,7 @@ function detailView(placement) {
 }
 
 async function load() {
-  const requiredRoles = route === "placement" ? ["student"] : route === "placement-management" ? ["admin", "coordinator"] : route === "placement-search" ? ["student", "admin", "coordinator", "supervisor"] : ["student", "admin", "coordinator", "supervisor"];
-  const auth = await requireSession(requiredRoles);
+  const auth = await authReady;
   if (!auth.configured || !auth.session || !auth.profile) throw new Error("Sign in to access placement records.");
   session = auth.session;
   profile = auth.profile;

@@ -203,6 +203,7 @@ dialog::backdrop{background:var(--black-wash)}
 .login-card .text-link{color:var(--leap-black);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .backdrop{display:none}
 .mobile-nav{display:none}
+.bottom-nav{display:none}
 .prototype{margin:24px 0 0;color:var(--slate);font-size:13px}
 .text-link{border:0;background:none;color:var(--salone-blue);font-weight:700}
 
@@ -218,6 +219,7 @@ dialog::backdrop{background:var(--black-wash)}
   .sidebar .nav a,.sidebar .nav button{justify-content:center;padding:0}
   .sidebar .side-user{justify-content:center}
   .main-wrap{margin-left:72px}
+  .mobile-toggle{display:inline-grid}
   .content{padding:24px}
   .mobile-toggle{display:inline-grid}
   .topbar-brand{display:block}

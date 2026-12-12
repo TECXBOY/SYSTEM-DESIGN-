@@ -46,7 +46,16 @@ const orgName=id=>organization(id)?.name || 'Not assigned';
 const placementFor=id=>db.placements.find(p=>p.studentId===id);
 const status=s=>`<span class="admin-status ${esc(String(s||'Pending').toLowerCase().replaceAll(' ','-'))}">${esc(s||'Pending')}</span>`;
 const fmtDate=d=>{if(!d)return '—';const date=new Date(d.length===10?d+'T12:00:00':d);return isNaN(date)?esc(d):date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',...(d.length>10?{hour:'2-digit',minute:'2-digit'}:{})})};
-const currentSection=()=>{const name=location.hash.slice(1)||'overview';return adminSections.some(x=>x[0]===name)?name:'overview'};
+const currentSection=()=>{
+  const name=location.hash.slice(1)||'overview';
+  const role=window.digitalLeapCurrentProfile?.role;
+  const coordinatorSections=['overview','students','applications','placements','organizations','supervisors','change-requests'];
+  if(role==='coordinator'&&!coordinatorSections.includes(name)){
+    history.replaceState(null,'',`${location.pathname}#overview`);
+    return 'overview';
+  }
+  return adminSections.some(item=>item[0]===name)?name:'overview';
+};
 function log(action,record,description){db.activity.unshift({id:uid('log'),actor:getRole()==='Student'?'Administrator':getRole(),action,record,date:new Date().toISOString(),description});saveData()}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.adminToast);window.adminToast=setTimeout(()=>el.classList.remove('show'),3500)}
 function dialog(title,body,footer='<button class="btn" type="button" data-close>Close</button>'){document.getElementById('dialog-content').innerHTML=`<div class="modal-header"><h2 id="dialog-title">${esc(title)}</h2><button class="icon-button" type="button" data-close aria-label="Close">×</button></div><div class="modal-body admin-dialog-body">${body}</div><div class="modal-actions">${footer}</div>`;document.getElementById('admin-dialog').showModal()}
@@ -114,32 +123,21 @@ function renderAdmin(){
   const current=adminSections.find(item=>item[0]===section)||adminSections[0];
   const name=current[1];
   const content=section==='overview'?overview():fields[section]?collection(section):section==='placements'?placements():section==='change-requests'?changeRequests():section==='reports'?reports():section==='activity'?activity():settingsPage();
-  const groups=['OVERVIEW','PEOPLE','PLACEMENTS','OVERSIGHT','SYSTEM'];
-  const navigation=groups.map(group=>`<div class="nav-group"><div class="nav-group-label">${group}</div>${adminSections.filter(item=>item[3]===group).map(([id,label,symbol])=>`<a href="#${id}" class="${id===section?'active':''}" ${id===section?'aria-current="page"':''} title="${esc(label)}"><span class="nav-icon">${adminIcon(symbol)}</span><span class="nav-label">${esc(label)}</span></a>`).join('')}</div>`).join('')+`<div class="nav-group"><div class="nav-group-label">LOCATION</div><a href="./live-tracking.html"><span class="nav-icon">${adminIcon('visits')}</span><span class="nav-label">Live Tracking</span></a></div>`;
   document.title=`${name} | Digital LEAP`;
-  document.getElementById('admin-app').innerHTML=`<div class="shell is-admin admin-shell" id="admin-shell"><div class="admin-backdrop backdrop" id="admin-backdrop"></div><aside class="sidebar admin-sidebar" id="admin-sidebar" aria-label="Administration navigation" aria-hidden="false"><div class="brand"><a href="#overview" aria-label="Digital LEAP dashboard"><img class="brand-logo" src="./assets/brand/04-logo-light.svg" width="112" height="48" alt="Digital LEAP"></a><a class="brand-mark-wrap" href="#overview" aria-label="Digital LEAP dashboard"><img class="brand-mark" src="./assets/brand/03-logo-mark.svg" width="32" height="32" alt=""></a><button class="icon-button sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse navigation" title="Collapse navigation">${adminIcon('chevron')}</button></div><nav class="nav admin-nav" aria-label="Admin portal">${navigation}</nav><div class="sidebar-footer"><div class="help"><strong>LEAP office</strong>Need help with the programme?<a href="mailto:leap@limkokwing.edu.sl">leap@limkokwing.edu.sl</a></div><div class="side-user"><span class="avatar">LO</span><span class="side-user-copy"><strong>LEAP Office</strong><small>Administrator</small></span><button class="icon-button" type="button" data-signout aria-label="Sign out" title="Sign out">${adminIcon('logout')}</button></div></div></aside><div class="main-wrap admin-main"><header class="topbar admin-top"><div class="topbar-left"><button class="icon-button mobile-toggle admin-mobile" id="admin-menu" type="button" aria-label="Open navigation" aria-controls="admin-sidebar" aria-expanded="false">${adminIcon('menu')}</button><img class="topbar-brand" src="./assets/brand/03-logo-mark.svg" width="24" height="24" alt=""><span class="breadcrumbs">Administration</span></div><div class="top-actions admin-top-right"><button class="top-search" type="button" id="admin-global-search" aria-label="Search students, placements and organisations">${adminIcon('search')}<span>Search students, placements, organisations</span><kbd>⌘ K</kbd></button><button class="icon-button" type="button" aria-label="Notifications">${adminIcon('bell')}</button><span class="avatar" aria-label="LEAP Office">LO</span></div></header><main class="content admin-content">${content}<p class="admin-footnote">For programme support, contact the LEAP office.</p></main></div><nav class="bottom-nav" aria-label="Admin quick navigation"><a href="#overview" ${section==='overview'?'aria-current="page"':''}>${adminIcon('home')}<span>Overview</span></a><a href="#placements" ${section==='placements'?'aria-current="page"':''}>${adminIcon('placement')}<span>Placements</span></a><a href="#students" ${section==='students'?'aria-current="page"':''}>${adminIcon('students')}<span>Students</span></a><a href="#activity" ${!['overview','placements','students'].includes(section)?'aria-current="page"':''}>${adminIcon('audit')}<span>More</span></a></nav></div>`;
-  const shell=document.getElementById('admin-shell');
-  let collapsed=false;
-  try{collapsed=localStorage.getItem('leap-sidebar-collapsed')==='true'}catch{}
-  shell.classList.toggle('is-collapsed',collapsed&&innerWidth>=1024);
-  const sidebar=document.getElementById('admin-sidebar');
-  sidebar.setAttribute('aria-hidden',String(innerWidth<768));
+  window.digitalLeapRenderPortalShell({
+    root:adminApp,
+    role:window.digitalLeapCurrentProfile?.role||'admin',
+    profile:window.digitalLeapCurrentProfile||{},
+    content,
+    adminWorkspace:true
+  });
   document.querySelectorAll('.admin-content table').forEach(applyTableLabels);
 }
 window.addEventListener('hashchange',renderAdmin);
 document.addEventListener('input',e=>{if(e.target.id==='collection-search'){const results=document.getElementById('collection-results');results.innerHTML=table(heads[currentSection()],rowsFor(currentSection(),e.target.value));results.querySelectorAll('table').forEach(applyTableLabels)}if(e.target.id==='activity-search'){const results=document.getElementById('activity-results');results.innerHTML=activityTable(e.target.value);results.querySelectorAll('table').forEach(applyTableLabels)}if(e.target.id==='placement-search-admin')updatePlacements();if(e.target.id==='admin-global-query')document.getElementById('admin-global-results').innerHTML=searchResults(e.target.value)});
 document.addEventListener('change',e=>{if(e.target.id==='placement-filter-admin')updatePlacements()});
 function updatePlacements(){const results=document.getElementById('placement-results');results.innerHTML=table(['Student','Organization','Role','Start date','Status','Actions'],placementRows(document.getElementById('placement-search-admin').value,document.getElementById('placement-filter-admin').value));results.querySelectorAll('table').forEach(applyTableLabels)}
-function setSidebarOpen(open){
-  const sidebar=document.getElementById('admin-sidebar'),backdrop=document.getElementById('admin-backdrop'),toggle=document.getElementById('admin-menu');
-  sidebar.classList.toggle('open',open);
-  backdrop.classList.toggle('open',open);
-  sidebar.setAttribute('aria-hidden',String(innerWidth<768&&!open));
-  toggle.setAttribute('aria-expanded',String(open));
-  toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');
-}
 document.addEventListener('click',e=>{
-  if(e.target.id==='admin-backdrop'){setSidebarOpen(false);return}
   const t=e.target.closest('button,a');
   if(!t)return;
   const workflowPages={
@@ -154,16 +152,7 @@ document.addEventListener('click',e=>{
     return;
   }
   const d=document.getElementById('admin-dialog');
-  if(t.id==='admin-menu')setSidebarOpen(!document.getElementById('admin-sidebar').classList.contains('open'));
-  if(t.id==='sidebar-toggle'){
-    const shell=document.getElementById('admin-shell'),collapsed=!shell.classList.contains('is-collapsed');
-    shell.classList.toggle('is-collapsed',collapsed);
-    try{localStorage.setItem('leap-sidebar-collapsed',String(collapsed))}catch{}
-    t.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');
-    t.setAttribute('title',collapsed?'Expand navigation':'Collapse navigation');
-  }
   if(t.id==='admin-global-search')openGlobalSearch();
-  if(t.hasAttribute('data-signout'))window.digitalLeapSignOut?.();
   if(t.dataset.searchResult){
     d.close();
     if(t.dataset.searchResult==='placements')placementDetails(t.dataset.id);
@@ -208,13 +197,6 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch()}
-  if(e.key==='Escape'&&document.getElementById('admin-sidebar').classList.contains('open'))setSidebarOpen(false);
-});
-window.addEventListener('resize',()=>{
-  const sidebar=document.getElementById('admin-sidebar'),shell=document.getElementById('admin-shell');
-  if(innerWidth>=768&&sidebar.classList.contains('open'))setSidebarOpen(false);
-  if(innerWidth<1024)shell.classList.remove('is-collapsed');
-  sidebar.setAttribute('aria-hidden',String(innerWidth<768&&!sidebar.classList.contains('open')));
 });
 document.addEventListener('submit',e=>{if(e.target.getAttribute('id')==='record-form'){e.preventDefault();const form=e.target,type=form.dataset.type,id=form.dataset.id,data=Object.fromEntries(new FormData(form));if(type==='students'&&!id&&db.students.some(s=>s.id===data.id)){document.getElementById('field-id').setCustomValidity('This student ID already exists.');document.getElementById('field-id').reportValidity();document.getElementById('field-id').addEventListener('input',e=>e.target.setCustomValidity(''),{once:true});return}let record=id?db[type].find(x=>x.id===id):undefined;const previousStatus=record?.status;if(type==='organizations'){const {district,address,landmark,...orgData}=data;if(record)Object.assign(record,orgData);else{record={id:uid('o'),...orgData};db.organizations.push(record)}let loc=db.locations.find(x=>x.organizationId===record.id);if(loc)Object.assign(loc,{district,address,landmark});else db.locations.push({id:uid('l'),organizationId:record.id,district,address,landmark,gps:''})}else if(record)Object.assign(record,data);else{record={id:type==='students'?data.id:uid(type.slice(0,2)),...data};db[type].push(record)}if(type==='applications'&&(!id||previousStatus!==record.status)){record.history=record.history||[];record.history.unshift({status:record.status,date:today()})}log(`${id?'Updated':'Added'} ${singular[type]}`,record.name||studentName(record.studentId)||record.id,`${id?'Updated':'Created'} ${singular[type]} record.`);document.getElementById('admin-dialog').close();renderAdmin();toast(`${singular[type][0].toUpperCase()+singular[type].slice(1)} saved.`)}if(e.target.id==='return-form'){e.preventDefault();reviewPlacement(e.target.dataset.id,'Returned for Changes',document.getElementById('return-comments').value.trim())}if(e.target.id==='settings-form'){e.preventDefault();Object.assign(db.settings,Object.fromEntries(new FormData(e.target)));log('Settings updated','Programme settings','Updated university and internship settings.');toast('Settings saved.')}});
 renderAdmin();

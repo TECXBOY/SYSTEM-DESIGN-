@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { BACKEND_URL } from "./config.js";
-import { requireSession } from "./guard.js";
+import { authReady } from "./guard.js";
 
 const root = document.getElementById("live-tracking-root");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -270,7 +270,7 @@ async function connectWebSocket() {
 
 async function load() {
   if (!supabase) throw new Error("Supabase is not configured for this deployment.");
-  const auth = await requireSession(["admin", "coordinator"]);
+  const auth = await authReady;
   if (!auth.session || !auth.profile) throw new Error("Sign in with a coordinator or admin account.");
   session = auth.session;
   renderPage();

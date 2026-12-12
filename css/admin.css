@@ -1,9 +1,7 @@
 @import "./tokens.css";
 
 .admin-shell{min-height:100vh}
-.admin-sidebar{width:264px}
 .admin-nav .nav-group-label{color:var(--platform-grey)}
-.admin-main{margin-left:264px}
 .admin-content{width:100%;max-width:1504px;margin:0 auto;padding:32px}
 .admin-title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px}
 .admin-title h1{margin:4px 0;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-.01em}
@@ -71,15 +69,9 @@
 .admin-note{color:var(--slate);font-size:13px}
 
 @media(max-width:1023px) and (min-width:768px){
-  .admin-sidebar{width:72px}
-  .admin-main{margin-left:72px}
   .admin-content{padding:24px}
-  .admin-sidebar.open{width:264px}
-  .admin-main{margin-left:72px}
 }
 @media(max-width:767px){
-  .admin-sidebar{width:min(320px,86vw)}
-  .admin-main{margin-left:0}
   .admin-content{padding:24px 16px}
   .admin-title{align-items:flex-start;flex-direction:column}
   .admin-grid{grid-template-columns:1fr}

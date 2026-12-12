@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { requireSession } from "./guard.js";
+import { authReady } from "./guard.js";
 import { uploadToCloudinary } from "./media.js";
 
 const root = document.getElementById("report-workflow-root");
@@ -49,7 +49,7 @@ function reportList(reports) {
 
 async function load() {
   if (!supabase || !root) throw new Error("Supabase is not configured for reports.");
-  const auth = await requireSession(["student"]);
+  const auth = await authReady;
   if (!auth.session) return;
 
   const [{ data: placements, error: placementError }, { data: reports, error: reportError }] = await Promise.all([
