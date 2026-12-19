@@ -86,13 +86,14 @@ async def latest_locations(user: StaffUser) -> dict:
             "student_id": id_filter(student_ids),
             "start_date": f"lte.{today}",
             "expected_end_date": f"gte.{today}",
-            "select": "id,student_id,organization_id,gps_lat,gps_lng,start_date,expected_end_date",
-            "order": "start_date.desc",
+            "select": "id,student_id,organization_id,status,created_at,gps_lat,gps_lng,start_date,expected_end_date",
+            "order": "created_at.desc",
         },
     )
     placements_by_student: dict[str, dict] = {}
     for placement in placements or []:
-        placements_by_student.setdefault(placement["student_id"], placement)
+        if str(placement.get("status", "")).lower() in {"approved", "active"}:
+            placements_by_student.setdefault(placement["student_id"], placement)
 
     active_student_ids = [UUID(value) for value in placements_by_student]
     pings = []

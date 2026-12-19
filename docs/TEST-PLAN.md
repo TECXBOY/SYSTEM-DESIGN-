@@ -23,6 +23,12 @@ Tests marked not run require deployed Supabase credentials and real accounts. No
 | T17 | Retention | Inspect scheduled job and expire a test ping older than 30 days | Daily job deletes old pings only | SQL parsed; not run against Supabase | Not run |
 | T18 | Cloudinary upload | Request each upload purpose with and without a session; verify folder and signature; upload actual media | Only authenticated purpose-specific signatures; successful direct upload returns HTTPS `secure_url`; no API secret reaches browser | Local HTTP tests cover authentication, purposes, user-scoped public IDs, invalid purpose, and missing config. Live Cloudinary upload not run | Partial, local only |
 | T19 | Profile/report media | Upload profile picture, report attachment, and optional check-in image; reload each page | Cloudinary URL persists in the correct Supabase field and renders for its owner | Browser/Supabase/Cloudinary integration pending deployment and migration | Not run |
+| T20 | Application schema check | Run `supabase/tests/application_workflow_schema_check.sql` in Supabase SQL Editor | One PASS row, or FAIL rows naming missing columns/foreign key | SQL file added; not run against the project | Not run |
+| T21 | Application/placement submission errors | Force the submit update to fail after draft creation | UI says the draft was saved, exposes Supabase code/message/details/hint, logs diagnostics without tokens, and offers Retry | Implemented in application and placement workflows; live RLS error still requires the user's project response | Not run |
+| T22 | Tracking readiness | Request `/health/ready` with complete configuration and with Supabase unavailable | Returns ready only after a database request; otherwise 503 without secret values | Unit tests added for complete/missing configuration, database failure, and placement eligibility | Local test pending |
+| T23 | Active tracking placement | Add several date-covering placements, including a newer draft and older approved placement | Selects the newest approved/active placement; gives a visible reason if none qualifies | Unit tests cover newest eligible selection and both unavailability reasons | Local test pending |
+| T24 | Render sleep/retry | Let the free-tier service sleep, then enable consent or load coordinator tracking | Shows service waking/unavailable with Retry; retries the same action without enabling sharing before consent succeeds | Implemented in student location, media, and coordinator tracking clients; live Render test pending | Not run |
+| T25 | Fictional tracking seed | Run `supabase/demo_live_tracking_seed.sql` in a disposable test project | Creates disposable fictional accounts, a placement active today, and the coordinator assignment; SQL notices show generated credentials | SQL file added; not run against the project | Not run |
 
 ## Execution commands
 
@@ -34,11 +40,19 @@ pnpm dev
 
 Open `http://localhost:4173`. Supabase tests require accounts and project credentials.
 
-For backend syntax and health checks, install `backend/requirements.txt`, set local environment variables from `backend/.env.example`, then run:
+For backend tests and health checks, install `backend/requirements.txt`, set local environment variables from `backend/.env.example`, then run:
 
 ```sh
 cd backend
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-In another terminal, run `curl -fsS http://127.0.0.1:8000/health`. Keep real service-role and Cloudinary secrets out of source control.
+In another terminal, run:
+
+```sh
+python -m unittest discover -s tests -v
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/health/ready
+```
+
+Run the application schema check SQL in Supabase SQL Editor. Keep real service-role and Cloudinary secrets out of source control.

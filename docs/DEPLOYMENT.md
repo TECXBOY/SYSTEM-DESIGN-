@@ -15,6 +15,7 @@ Back up the project and check its migration history before applying schema chang
 9. `202612040007_latest_location_per_student.sql`
 10. `202612040008_profile_picture_url.sql`
 11. `202612040009_cloudinary_media_ownership.sql`
+12. `202612110001_coordinator_assignment_scope.sql`
 
 The tracking migration enables `pg_cron`, creates the location tables, policies and daily ping cleanup job. If `pg_cron` is unavailable or not enabled for the Supabase project, enable it in the Supabase Database Extensions page before applying that migration.
 
@@ -32,6 +33,8 @@ where jobname = 'digital-leap-location-ping-retention';
 ```
 
 Do not run `supabase/seed.sql` against production; it contains fictional demonstration records. Create or assign real coordinator/student accounts through the authorised admin workflow. The tracking SQL does not automatically assign students to coordinators.
+
+For an end-to-end tracking demonstration in a **test project only**, run `supabase/demo_live_tracking_seed.sql` after the migrations and base seed. It creates fictional Freetown student/coordinator accounts, an approved placement covering today through the next 90 days, and the coordinator assignment. Copy the generated sign-in details from the SQL Editor notices and delete the demo accounts and records after testing. Do not run this demo seed in production.
 
 ## 2. Configure Supabase authentication
 
@@ -53,7 +56,7 @@ The browser uploads directly to Cloudinary with a short-lived request signature 
 
 1. Push the repository to GitHub.
 2. In Render, choose **New > Blueprint** and select this repository. Confirm that the new service is named `digital-leap-api`; do not modify or repurpose any unrelated existing service.
-3. Review `render.yaml`. The service installs `backend/requirements.txt`, runs Uvicorn, and uses `/health` as its health check.
+3. Review `render.yaml`. The service installs `backend/requirements.txt`, runs Uvicorn, and uses `/health/ready` as its health check. `/health` only checks process liveness; `/health/ready` verifies required environment configuration and makes a read-only Supabase request. It returns HTTP 503 without exposing secret values when configuration or the database is unavailable.
 4. Enter these values in the new service's **Environment** settings. Render marks the `sync: false` entries as values that must be supplied privately:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
@@ -64,7 +67,7 @@ The browser uploads directly to Cloudinary with a short-lived request signature 
    - `CLOUDINARY_CHECKIN_PHOTO_UPLOAD_PRESET`
    - `CLOUDINARY_REPORT_ATTACHMENT_UPLOAD_PRESET`
    - `CLOUDINARY_PROFILE_PICTURE_UPLOAD_PRESET`
-5. Deploy and wait until Render reports the service healthy. Verify `https://YOUR-RENDER-SERVICE.onrender.com/health` returns `{"status":"ok","service":"digital-leap-api"}`.
+5. Deploy and wait until Render reports the service healthy. Verify `https://YOUR-RENDER-SERVICE.onrender.com/health` returns `{"status":"ok","service":"digital-leap-api"}` and `/health/ready` returns `{"status":"ready","database":"connected","configuration":"complete"}`.
 6. Keep the service-role and Cloudinary API secrets in Render only. Do not paste them into source files, commits, chat messages, or browser developer tools.
 
 The service uses a service-role key and therefore bypasses database RLS. Every API endpoint must continue to verify the user's JWT and role and enforce student assignment/placement scope. Direct browser database access remains governed by RLS.
@@ -91,7 +94,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Then open the frontend through its local static server on an HTTPS-capable development origin and verify:
 
-- `/health` responds successfully.
+- `/health` responds successfully and `/health/ready` reports database/configuration readiness.
 - Student location sharing stays off until consent is enabled, and stops when consent is withdrawn or the page closes.
 - A check-in within 200 metres reports **Verified**; a farther check-in reports **Outside workplace area**.
 - A coordinator sees only assigned students, receives live updates, and can request at most 30 minutes of history.

@@ -71,7 +71,7 @@ function profileView(profile, email) {
     </section>`;
 }
 
-function dashboardView(profile, placement, organization, visits, assessments, feedback, consentGiven) {
+function dashboardView(profile, placement, organization, visits, assessments, feedback, consentGiven, activePlacement, locationUnavailableReason) {
   const name = profile.full_name?.trim().split(/\s+/)[0] || "Student";
   const status = placement?.status || "";
   const label = statusLabel(status);
@@ -95,8 +95,6 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
   const activity = placement
     ? `<li class="student-activity"><span class="student-activity-dot" aria-hidden="true"></span><div><strong>Placement status: ${esc(label)}</strong><small>${esc(new Date(placement.updated_at).toLocaleDateString("en-GB"))}</small></div></li>`
     : '<li class="student-activity-empty">There is no placement activity yet.</li>';
-  const activePlacement = placement?.start_date <= new Date().toISOString().slice(0, 10)
-    && placement?.expected_end_date >= new Date().toISOString().slice(0, 10);
   return `<div class="page-heading"><div><div class="eyebrow">Internship management</div><h1>Student dashboard</h1><p>Your internship at a glance.</p></div></div>
     <section class="welcome student-welcome"><div><span class="welcome-kicker">YOUR INTERNSHIP JOURNEY</span><h2>Welcome, ${esc(name)}.</h2><p>Follow your placement progress and take the next step toward your internship.</p></div>
       <a class="btn primary" href="placement.html">${status === "approved" ? "View placement" : "Continue placement"}</a>
@@ -127,43 +125,61 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
         <p>When enabled, your device sends your latitude, longitude, location accuracy and timestamp to the LEAP system. Your assigned coordinator and administrators can view it. Location pings are automatically deleted after 30 days.</p>
         <p><strong>Location is only shared while this page stays open.</strong> You can stop sharing at any time.</p>
         <p>A workplace check-in sends one location only when you press its button; it does not turn on live sharing.</p>
+        ${activePlacement ? "" : `<p class="notice warning" role="status">${esc(locationUnavailableReason)}</p>`}
         <div class="toolbar location-sharing-controls">
           <label class="location-consent-control"><input id="location-consent-toggle" type="checkbox" ${consentGiven ? "checked" : ""} ${activePlacement ? "" : "disabled"}> I consent to share my location during my internship</label>
-          <span id="location-sharing-status" role="status" aria-live="polite">${activePlacement ? "Paused" : "Available only during your internship dates"}</span>
+          <span id="location-sharing-status" role="status" aria-live="polite">${activePlacement ? "Paused" : esc(locationUnavailableReason)}</span>
           <button class="btn danger" id="location-sharing-stop" type="button" ${consentGiven ? "" : "hidden"}>Stop sharing</button>
         </div>
-        <p id="location-sharing-error" class="notice warning" role="alert" hidden></p>
+        <div id="location-sharing-error" class="notice warning" role="alert" hidden></div>
         <div class="toolbar location-checkin-controls">
           <button class="btn primary" id="workplace-checkin" type="button" ${activePlacement ? "" : "disabled"}>Check in at workplace</button>
           <span id="workplace-checkin-status" role="status" aria-live="polite"></span>
         </div>
         <label for="workplace-checkin-photo">Optional check-in photo (JPEG, PNG or WebP; up to 10 MB)</label>
-        <input id="workplace-checkin-photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <input id="workplace-checkin-photo" type="file" accept="image/jpeg,image/png,image/webp" ${activePlacement ? "" : "disabled"}>
       </div>
     </section>
     <section class="panel student-activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p class="panel-subtitle">Updates from your Supabase placement record</p></div><a class="text-link" href="placement.html">View placement</a></div><ol class="student-activity-list">${activity}</ol></section>`;
 }
 
 async function postLocationRequest(path, accessToken, body) {
-  const response = await fetch(`${BACKEND_URL.replace(/\/+$/, "")}${path}`, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${accessToken}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
-  });
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL.replace(/\/+$/, "")}${path}`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    const error = new Error("The location service may be waking up or unavailable. Retry in a moment.");
+    error.retryable = true;
+    throw error;
+  }
   const responseText = await response.text();
   let result = {};
   if (responseText) {
     try {
       result = JSON.parse(responseText);
     } catch {
+      if (response.status >= 500) {
+        const error = new Error("The location service may be waking up or unavailable. Retry in a moment.");
+        error.retryable = true;
+        throw error;
+      }
       throw new Error("The location service returned an invalid response.");
     }
   }
   if (!response.ok) {
-    throw new Error(result.detail || "The location request could not be completed.");
+    const detail = typeof result.detail === "string" ? result.detail : "The location request could not be completed.";
+    const error = new Error(response.status >= 500
+      ? `The location service may be waking up or unavailable. ${detail} Retry in a moment.`
+      : detail);
+    error.retryable = response.status >= 500;
+    throw error;
   }
   return result;
 }
@@ -181,7 +197,34 @@ function setupLocationSharing(session, activePlacement) {
   let watchId = null;
   let lastSentAt = 0;
   const displayError = message => {
-    error.textContent = message;
+    error.replaceChildren();
+    const text = document.createElement("span");
+    text.textContent = message;
+    error.append(text);
+    error.hidden = false;
+  };
+  const showError = (requestError, retryAction) => {
+    error.replaceChildren();
+    const text = document.createElement("span");
+    text.textContent = requestError.message;
+    error.append(text);
+    if (requestError.retryable && retryAction) {
+      const retry = document.createElement("button");
+      retry.className = "btn";
+      retry.type = "button";
+      retry.textContent = "Retry";
+      retry.addEventListener("click", async () => {
+        retry.disabled = true;
+        retry.textContent = "Retrying…";
+        try {
+          await retryAction();
+          error.hidden = true;
+        } catch (retryError) {
+          showError(retryError, retryAction);
+        }
+      }, { once: true });
+      error.append(retry);
+    }
     error.hidden = false;
   };
   const stopWatch = () => {
@@ -194,11 +237,13 @@ function setupLocationSharing(session, activePlacement) {
   const startWatch = () => {
     if (!activePlacement || !navigator.geolocation) {
       toggle.checked = false;
-      status.textContent = "Permission denied";
+      status.textContent = "Paused";
       displayError(activePlacement ? "This browser does not support location sharing." : "Location sharing is available only during your internship dates.");
       if (activePlacement) {
         postLocationRequest("/location/consent", session.access_token, { consent_given: false })
-          .catch(requestError => displayError(requestError.message));
+          .catch(requestError => showError(requestError, async () => {
+            await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
+          }));
       }
       return;
     }
@@ -220,7 +265,17 @@ function setupLocationSharing(session, activePlacement) {
           error.hidden = true;
           status.textContent = "Sharing live";
         } catch (requestError) {
-          displayError(requestError.message);
+          status.textContent = "Paused";
+          const ping = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy_m: position.coords.accuracy,
+            recorded_at: new Date(position.timestamp).toISOString()
+          };
+          showError(requestError, async () => {
+            await postLocationRequest("/location/ping", session.access_token, ping);
+            status.textContent = "Sharing live";
+          });
         }
       }, async geoError => {
         stopWatch();
@@ -230,10 +285,13 @@ function setupLocationSharing(session, activePlacement) {
           try {
             await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
           } catch (requestError) {
-            displayError(requestError.message);
+            showError(requestError, async () => {
+              await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
+            });
           }
         } else {
           status.textContent = "Paused";
+          displayError(geoError.message || "Your current location could not be determined.");
         }
       }, { enableHighAccuracy: true, maximumAge: 0 });
     } catch (watchError) {
@@ -241,7 +299,9 @@ function setupLocationSharing(session, activePlacement) {
       status.textContent = "Permission denied";
       displayError(watchError.message || "Location sharing could not be started.");
       postLocationRequest("/location/consent", session.access_token, { consent_given: false })
-        .catch(requestError => displayError(requestError.message));
+        .catch(requestError => showError(requestError, async () => {
+          await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
+        }));
       return;
     }
     stop.hidden = false;
@@ -249,15 +309,23 @@ function setupLocationSharing(session, activePlacement) {
   };
 
   toggle.addEventListener("change", async () => {
+    const requestedConsent = toggle.checked;
     error.hidden = true;
     toggle.disabled = true;
+    if (!requestedConsent) stopWatch();
     try {
-      await postLocationRequest("/location/consent", session.access_token, { consent_given: toggle.checked });
-      if (toggle.checked) startWatch();
+      await postLocationRequest("/location/consent", session.access_token, { consent_given: requestedConsent });
+      if (requestedConsent) startWatch();
       else stopWatch();
     } catch (requestError) {
-      toggle.checked = !toggle.checked;
-      displayError(requestError.message);
+      toggle.checked = false;
+      if (!requestedConsent) stopWatch();
+      showError(requestError, async () => {
+        await postLocationRequest("/location/consent", session.access_token, { consent_given: requestedConsent });
+        toggle.checked = requestedConsent;
+        if (requestedConsent) startWatch();
+        else stopWatch();
+      });
     } finally {
       toggle.disabled = !activePlacement;
     }
@@ -276,24 +344,39 @@ function setupLocationSharing(session, activePlacement) {
     const photo = checkinPhoto.files?.[0];
     try {
       navigator.geolocation.getCurrentPosition(async position => {
+        let photoUrl;
         try {
           if (position.coords.accuracy > 100) {
             throw new Error("Location accuracy must be 100 metres or better. Try again outdoors.");
           }
-          let photoUrl;
           if (photo) {
             checkinStatus.textContent = "Uploading your check-in photo…";
             photoUrl = (await uploadToCloudinary(photo, "checkin_photo", session.access_token)).secure_url;
           }
-          const result = await postLocationRequest("/location/checkin", session.access_token, {
+          const checkin = {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
             accuracy_m: position.coords.accuracy,
             photo_url: photoUrl
-          });
+          };
+          const result = await postLocationRequest("/location/checkin", session.access_token, checkin);
           checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
         } catch (requestError) {
           checkinStatus.textContent = requestError.message;
+          showError(requestError, async () => {
+            checkinStatus.textContent = "Sending workplace check-in…";
+            if (photo && !photoUrl) {
+              checkinStatus.textContent = "Uploading your check-in photo…";
+              photoUrl = (await uploadToCloudinary(photo, "checkin_photo", session.access_token)).secure_url;
+            }
+            const result = await postLocationRequest("/location/checkin", session.access_token, {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              accuracy_m: position.coords.accuracy,
+              photo_url: photoUrl
+            });
+            checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
+          });
         } finally {
           checkinButton.disabled = !activePlacement;
         }
@@ -364,11 +447,21 @@ async function load() {
   consentGiven = consent?.consent_given === true;
 
   const { data: placements, error: placementError } = await supabase.from("placements")
-    .select("id,organization_id,status,start_date,expected_end_date,updated_at")
+    .select("id,organization_id,status,start_date,expected_end_date,created_at,updated_at")
     .eq("student_id", auth.session.user.id)
     .order("created_at", { ascending: false });
   if (placementError) throw placementError;
   const placement = placements?.[0] || null;
+  const today = new Date().toISOString().slice(0, 10);
+  const dateCoveredPlacements = (placements || []).filter(item =>
+    item.start_date <= today && item.expected_end_date >= today
+  );
+  const activeLocationPlacement = dateCoveredPlacements.find(item =>
+    ["approved", "active"].includes(String(item.status).toLowerCase())
+  ) || null;
+  const locationUnavailableReason = dateCoveredPlacements.length
+    ? "Placement not yet approved"
+    : "No active placement covers today's date";
 
   let organization = null;
   let visits = 0;
@@ -390,11 +483,18 @@ async function load() {
     assessments = assessmentResult.count || 0;
     feedback = feedbackResult.data?.comment || "";
   }
-  root.innerHTML = dashboardView(profile, placement, organization, visits, assessments, feedback, consentGiven);
-  setupLocationSharing(auth.session, placement
-    ? placement.start_date <= new Date().toISOString().slice(0, 10)
-      && placement.expected_end_date >= new Date().toISOString().slice(0, 10)
-    : false);
+  root.innerHTML = dashboardView(
+    profile,
+    placement,
+    organization,
+    visits,
+    assessments,
+    feedback,
+    consentGiven,
+    activeLocationPlacement,
+    locationUnavailableReason
+  );
+  setupLocationSharing(auth.session, activeLocationPlacement);
 }
 
 if (root) {

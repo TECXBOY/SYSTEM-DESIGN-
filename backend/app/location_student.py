@@ -56,14 +56,16 @@ async def active_placement(student_id: str) -> dict:
             "student_id": f"eq.{student_id}",
             "start_date": f"lte.{today}",
             "expected_end_date": f"gte.{today}",
-            "select": "id,student_id,start_date,expected_end_date,gps_lat,gps_lng",
-            "order": "start_date.desc",
-            "limit": "1",
+            "select": "id,student_id,status,start_date,expected_end_date,created_at,gps_lat,gps_lng",
+            "order": "created_at.desc",
         },
     )
-    if not placements:
-        raise HTTPException(status_code=409, detail="Location is available only during an active internship.")
-    return placements[0]
+    for placement in placements or []:
+        if str(placement.get("status", "")).lower() in {"approved", "active"}:
+            return placement
+    if placements:
+        raise HTTPException(status_code=409, detail="Placement not yet approved.")
+    raise HTTPException(status_code=409, detail="No active placement covers today's date.")
 
 
 @router.post("/consent", status_code=status.HTTP_204_NO_CONTENT)

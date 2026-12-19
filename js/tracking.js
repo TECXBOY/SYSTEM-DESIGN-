@@ -24,19 +24,41 @@ let stopped = false;
 let initialSnapshotLoaded = false;
 let pendingPings = [];
 
-function showError(message) {
-  root.innerHTML = `<div class="notice warning" role="alert">${esc(message)}</div>`;
+function showError(error) {
+  root.innerHTML = `<div class="notice warning" role="alert">${esc(error.message || "Live tracking could not be loaded.")}</div>
+    ${error.retryable ? `<button class="btn" type="button" data-retry-tracking>Retry</button>` : ""}`;
 }
 
 async function api(path) {
-  const response = await fetch(`${BACKEND_URL.replace(/\/+$/, "")}${path}`, {
-    headers: { "Authorization": `Bearer ${session.access_token}` }
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Live tracking data could not be loaded.");
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL.replace(/\/+$/, "")}${path}`, {
+      headers: { "Authorization": `Bearer ${session.access_token}` }
+    });
+  } catch {
+    const error = new Error("The tracking service may be waking up or unavailable. Retry in a moment.");
+    error.retryable = true;
+    throw error;
   }
-  return response.json();
+  let body = {};
+  try {
+    body = await response.json();
+  } catch {
+    if (response.status >= 500) {
+      const error = new Error("The tracking service may be waking up or unavailable. Retry in a moment.");
+      error.retryable = true;
+      throw error;
+    }
+  }
+  if (!response.ok) {
+    const detail = typeof body.detail === "string" ? body.detail : "Live tracking data could not be loaded.";
+    const error = new Error(response.status >= 500
+      ? `The tracking service may be waking up or unavailable. ${detail} Retry in a moment.`
+      : detail);
+    error.retryable = response.status >= 500;
+    throw error;
+  }
+  return body;
 }
 
 function formatLastSeen(value) {
@@ -158,7 +180,19 @@ async function selectStudent(studentId) {
     await loadTrail(student);
   } catch (error) {
     const details = document.getElementById("tracking-selected-details");
-    details.insertAdjacentHTML("beforeend", `<p class="notice warning" role="alert">${esc(error.message)}</p>`);
+    const message = document.createElement("p");
+    message.className = "notice warning";
+    message.setAttribute("role", "alert");
+    message.textContent = error.message || "Location history could not be loaded.";
+    details.append(message);
+    if (error.retryable) {
+      const retry = document.createElement("button");
+      retry.className = "btn";
+      retry.type = "button";
+      retry.textContent = "Retry";
+      retry.dataset.retryHistory = student.student_id;
+      details.append(retry);
+    }
   }
 }
 
@@ -273,6 +307,11 @@ async function load() {
   const auth = await authReady;
   if (!auth.session || !auth.profile) throw new Error("Sign in with a coordinator or admin account.");
   session = auth.session;
+  if (map) {
+    map.remove();
+    map = null;
+  }
+  clearInterval(offlineTimer);
   renderPage();
   initializeMap();
 
@@ -291,4 +330,16 @@ async function load() {
   await connectWebSocket();
 }
 
-if (root) load().catch(error => showError(error.message || "Live tracking could not be loaded."));
+root?.addEventListener("click", event => {
+  const retryTracking = event.target.closest("[data-retry-tracking]");
+  if (retryTracking) {
+    retryTracking.disabled = true;
+    retryTracking.textContent = "Retrying…";
+    load().catch(showError);
+    return;
+  }
+  const retryHistory = event.target.closest("[data-retry-history]");
+  if (retryHistory) selectStudent(retryHistory.dataset.retryHistory);
+});
+
+if (root) load().catch(showError);

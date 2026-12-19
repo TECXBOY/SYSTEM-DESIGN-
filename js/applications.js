@@ -170,18 +170,28 @@ async function load() {
 
 function showError(error) {
   const feedback = document.getElementById("application-feedback");
+  const diagnosticError = error?.supabaseError || error;
+  const diagnosticFields = ["code", "message", "details", "hint"]
+    .map(field => [field, diagnosticError?.[field] ? String(diagnosticError[field]) : "Not provided"]);
+  console.error("[Digital LEAP] Application workflow failed.", Object.fromEntries(diagnosticFields));
   if (feedback) {
-    feedback.innerHTML = notice(error.message || "The application could not be saved. Try again.");
+    const message = error?.draftSaved
+      ? "Your draft was saved but not submitted. Retry submission when ready."
+      : error?.message || "The application could not be saved. Try again.";
+    feedback.innerHTML = `${notice(message)}
+      ${error?.draftSaved ? `<button class="btn" type="button" data-retry-application-submit>Retry submission</button>` : ""}
+      <details class="supabase-error-details"><summary>Database error details</summary>
+        <dl>${diagnosticFields.map(([field, value]) => `<dt>${esc(field)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>
+      </details>`;
     return;
   }
-  root.innerHTML = `${heading("Applications", "We could not load applications.")}${notice(error.message || "Try reloading the page.")}`;
+  root.innerHTML = `${heading("Applications", "We could not load applications.")}${notice(error?.message || "Try reloading the page.")}`;
 }
 
 async function saveApplication(form, action) {
   if (!form.reportValidity()) return;
   const data = new FormData(form);
   const id = String(data.get("id") || "");
-  const status = action === "submit" ? "submitted" : "draft";
   const changes = {
     preferred_sector: String(data.get("preferred_sector")).trim(),
     preferred_district: String(data.get("preferred_district")).trim(),
@@ -195,9 +205,10 @@ async function saveApplication(form, action) {
   const submitter = form.querySelector(`[name="action"][value="${action}"]`);
   submitter.disabled = true;
   try {
+    let applicationId = id;
     if (id) {
       const result = await supabase.from("internship_applications")
-        .update({ ...changes, status })
+        .update({ ...changes, status: "draft" })
         .eq("id", id)
         .eq("student_id", session.user.id)
         .select("id")
@@ -210,15 +221,25 @@ async function saveApplication(form, action) {
         .select("id")
         .single();
       if (result.error) throw result.error;
-      if (action === "submit") {
+      applicationId = result.data.id;
+      form.querySelector('[name="id"]').value = applicationId;
+    }
+    if (action === "submit") {
+      try {
         const submission = await supabase.from("internship_applications")
           .update({ status: "submitted" })
-          .eq("id", result.data.id)
+          .eq("id", applicationId)
           .eq("student_id", session.user.id)
           .select("id")
           .maybeSingle();
         if (submission.error) throw submission.error;
-        if (!submission.data) throw new Error("The draft was saved but could not be submitted. Reload and try again.");
+        if (!submission.data) throw new Error("The application draft could not be submitted.");
+      } catch (error) {
+        const failure = new Error("Your draft was saved but not submitted.");
+        failure.draftSaved = true;
+        failure.draftId = applicationId;
+        failure.supabaseError = error;
+        throw failure;
       }
     }
     await load();
@@ -332,6 +353,12 @@ root?.addEventListener("click", async event => {
   const button = event.target.closest("button");
   if (!button) return;
   try {
+    if (button.hasAttribute("data-retry-application-submit")) {
+      const form = root.querySelector("#application-form");
+      if (!form) throw new Error("The saved draft form is no longer available. Reload the page to retry.");
+      await saveApplication(form, "submit");
+      return;
+    }
     if (button.hasAttribute("data-withdraw")) {
       if (confirm("Withdraw this application? This cannot be undone.")) {
         await changeStatus(button.dataset.withdraw, "withdrawn");

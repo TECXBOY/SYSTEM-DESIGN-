@@ -23,6 +23,26 @@ function notice(message, kind = "warning") {
   return `<div class="notice ${kind}" role="${kind === "warning" ? "alert" : "status"}">${esc(message)}</div>`;
 }
 
+function showPlacementError(error, form) {
+  const diagnosticError = error?.supabaseError || error;
+  const diagnosticFields = ["code", "message", "details", "hint"]
+    .map(field => [field, diagnosticError?.[field] ? String(diagnosticError[field]) : "Not provided"]);
+  console.error("[Digital LEAP] Placement workflow failed.", Object.fromEntries(diagnosticFields));
+  const feedback = form?.querySelector("#placement-feedback");
+  if (!feedback) {
+    root.insertAdjacentHTML("afterbegin", notice(error?.message || "The placement could not be saved."));
+    return;
+  }
+  const message = error?.draftSaved
+    ? "Your placement details were saved but not submitted. Retry submission when ready."
+    : error?.message || "The placement could not be saved.";
+  feedback.innerHTML = `${notice(message)}
+    ${error?.draftSaved ? `<button class="btn" type="button" data-retry-placement-submit>Retry submission</button>` : ""}
+    <details class="supabase-error-details"><summary>Database error details</summary>
+      <dl>${diagnosticFields.map(([field, value]) => `<dt>${esc(field)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>
+    </details>`;
+}
+
 function badge(status) {
   return `<span class="badge ${status === "returned" ? "returned-for-changes" : esc(status || "")}">${esc(statusNames[status] || "Not placed")}</span>`;
 }
@@ -227,24 +247,51 @@ async function savePlacement(form, action) {
     expected_end_date: values.expected_end_date
   };
   const id = form.dataset.id;
+  let placementId = id;
   if (id) {
-    const result = await supabase.from("placements").update({ ...record, ...(action === "submit" ? { status: "submitted" } : {}) })
+    const result = await supabase.from("placements").update(record)
       .eq("id", id).eq("student_id", session.user.id).select("id").maybeSingle();
     if (result.error) throw result.error;
     if (!result.data) throw new Error("The placement could not be updated. Reload and try again.");
   } else {
-    const result = await supabase.from("placements").insert({ ...record, student_id: session.user.id })
+    const result = await supabase.from("placements").insert({ ...record, student_id: session.user.id, status: "draft" })
       .select("id").single();
     if (result.error) throw result.error;
-    if (action === "submit") {
+    placementId = result.data.id;
+    form.dataset.id = placementId;
+  }
+  if (action === "submit") {
+    try {
       const submitted = await supabase.from("placements").update({ status: "submitted" })
-        .eq("id", result.data.id).eq("student_id", session.user.id).select("id").maybeSingle();
+        .eq("id", placementId).eq("student_id", session.user.id).select("id").maybeSingle();
       if (submitted.error) throw submitted.error;
-      if (!submitted.data) throw new Error("The draft was created but could not be submitted.");
+      if (!submitted.data) throw new Error("The placement draft could not be submitted.");
+    } catch (error) {
+      const failure = new Error("Your placement draft was saved but not submitted.");
+      failure.draftSaved = true;
+      failure.draftId = placementId;
+      failure.supabaseError = error;
+      throw failure;
     }
   }
   await load();
 }
+
+root?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-retry-placement-submit]");
+  if (!button) return;
+  const form = root.querySelector("#placement-workflow-form");
+  if (!form) {
+    showPlacementError(new Error("The saved placement draft is no longer available. Reload the page to retry."));
+    return;
+  }
+  button.disabled = true;
+  try {
+    await savePlacement(form, "submit");
+  } catch (error) {
+    showPlacementError(error, form);
+  }
+});
 
 root?.addEventListener("submit", async event => {
   const form = event.target;
@@ -279,10 +326,14 @@ root?.addEventListener("submit", async event => {
   }
   if (form.id === "placement-workflow-form") {
     event.preventDefault();
+    const submitter = event.submitter;
+    if (submitter) submitter.disabled = true;
     try {
-      await savePlacement(form, event.submitter?.value || "draft");
+      await savePlacement(form, submitter?.value || "draft");
     } catch (error) {
-      root.insertAdjacentHTML("afterbegin", notice(error.message || "The placement could not be saved."));
+      showPlacementError(error, form);
+    } finally {
+      if (submitter) submitter.disabled = false;
     }
   }
 });

@@ -15,23 +15,40 @@ export async function uploadToCloudinary(file, purpose, accessToken) {
     throw new Error("Files must be 10 MB or smaller.");
   }
 
-  const signatureResponse = await fetch(`${BACKEND_URL}/media/sign`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ purpose, content_type: file.type })
-  });
+  let signatureResponse;
+  try {
+    signatureResponse = await fetch(`${BACKEND_URL.replace(/\/+$/, "")}/media/sign`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ purpose, content_type: file.type })
+    });
+  } catch {
+    const error = new Error("The media service may be waking up or unavailable. Retry in a moment.");
+    error.retryable = true;
+    throw error;
+  }
   const signatureText = await signatureResponse.text();
   let signature;
   try {
     signature = signatureText ? JSON.parse(signatureText) : {};
   } catch {
+    if (signatureResponse.status >= 500) {
+      const error = new Error("The media service may be waking up or unavailable. Retry in a moment.");
+      error.retryable = true;
+      throw error;
+    }
     throw new Error("The media service returned an invalid signature response.");
   }
   if (!signatureResponse.ok) {
-    throw new Error(signature.detail || "A secure upload could not be prepared.");
+    const detail = typeof signature.detail === "string" ? signature.detail : "A secure upload could not be prepared.";
+    const error = new Error(signatureResponse.status >= 500
+      ? `The media service may be waking up or unavailable. ${detail} Retry in a moment.`
+      : detail);
+    error.retryable = signatureResponse.status >= 500;
+    throw error;
   }
 
   const formData = new FormData();
@@ -53,7 +70,9 @@ export async function uploadToCloudinary(file, purpose, accessToken) {
     throw new Error("Cloudinary returned an invalid upload response.");
   }
   if (!uploadResponse.ok) {
-    throw new Error(uploaded.error?.message || "The file could not be uploaded.");
+    const error = new Error(uploaded.error?.message || "The file could not be uploaded.");
+    error.retryable = uploadResponse.status >= 500;
+    throw error;
   }
   if (typeof uploaded.secure_url !== "string" || !uploaded.secure_url.startsWith("https://res.cloudinary.com/")) {
     throw new Error("Cloudinary did not return a valid secure file URL.");
