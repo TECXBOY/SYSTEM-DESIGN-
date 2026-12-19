@@ -301,7 +301,7 @@ function reviewDrawer(application) {
 
 root?.addEventListener("submit", async event => {
   const form = event.target;
-  if (form.id === "application-form") {
+  if (form.getAttribute("id") === "application-form") {
     event.preventDefault();
     try {
       await saveApplication(form, event.submitter?.value || "draft");
