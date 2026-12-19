@@ -124,7 +124,7 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
       <div class="panel-body">
         <p>When enabled, your device sends your latitude, longitude, location accuracy and timestamp to the LEAP system. Your assigned coordinator and administrators can view it. Location pings are automatically deleted after 30 days.</p>
         <p><strong>Location is only shared while this page stays open.</strong> You can stop sharing at any time.</p>
-        <p>A workplace check-in sends one location only when you press its button; it does not turn on live sharing.</p>
+        <p>A workplace check-in records your workplace location. You can separately opt in to start continuous sharing after a successful check-in.</p>
         ${activePlacement ? "" : `<p class="notice warning" role="status">${esc(locationUnavailableReason)}</p>`}
         <div class="toolbar location-sharing-controls">
           <label class="location-consent-control"><input id="location-consent-toggle" type="checkbox" ${consentGiven ? "checked" : ""} ${activePlacement ? "" : "disabled"}> I consent to share my location during my internship</label>
@@ -136,6 +136,7 @@ function dashboardView(profile, placement, organization, visits, assessments, fe
           <button class="btn primary" id="workplace-checkin" type="button" ${activePlacement ? "" : "disabled"}>Check in at workplace</button>
           <span id="workplace-checkin-status" role="status" aria-live="polite"></span>
         </div>
+        <label class="location-consent-control"><input id="checkin-live-sharing-consent" type="checkbox" ${activePlacement ? "" : "disabled"}> After a successful check-in, share my live location with my assigned coordinator and administrators. I can stop sharing at any time.</label>
         <label for="workplace-checkin-photo">Optional check-in photo (JPEG, PNG or WebP; up to 10 MB)</label>
         <input id="workplace-checkin-photo" type="file" accept="image/jpeg,image/png,image/webp" ${activePlacement ? "" : "disabled"}>
       </div>
@@ -192,7 +193,8 @@ function setupLocationSharing(session, activePlacement) {
   const checkinButton = document.getElementById("workplace-checkin");
   const checkinStatus = document.getElementById("workplace-checkin-status");
   const checkinPhoto = document.getElementById("workplace-checkin-photo");
-  if (!toggle || !status || !stop || !error || !checkinButton || !checkinStatus || !checkinPhoto) return;
+  const checkinSharingConsent = document.getElementById("checkin-live-sharing-consent");
+  if (!toggle || !status || !stop || !error || !checkinButton || !checkinStatus || !checkinPhoto || !checkinSharingConsent) return;
 
   let watchId = null;
   let lastSentAt = 0;
@@ -237,6 +239,7 @@ function setupLocationSharing(session, activePlacement) {
   const startWatch = () => {
     if (!activePlacement || !navigator.geolocation) {
       toggle.checked = false;
+      checkinSharingConsent.checked = false;
       status.textContent = "Paused";
       displayError(activePlacement ? "This browser does not support location sharing." : "Location sharing is available only during your internship dates.");
       if (activePlacement) {
@@ -245,7 +248,7 @@ function setupLocationSharing(session, activePlacement) {
             await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
           }));
       }
-      return;
+      return false;
     }
     try {
       watchId = navigator.geolocation.watchPosition(async position => {
@@ -280,6 +283,7 @@ function setupLocationSharing(session, activePlacement) {
       }, async geoError => {
         stopWatch();
         toggle.checked = false;
+        checkinSharingConsent.checked = false;
         if (geoError.code === geoError.PERMISSION_DENIED) {
           status.textContent = "Permission denied";
           try {
@@ -296,23 +300,47 @@ function setupLocationSharing(session, activePlacement) {
       }, { enableHighAccuracy: true, maximumAge: 0 });
     } catch (watchError) {
       toggle.checked = false;
+      checkinSharingConsent.checked = false;
       status.textContent = "Permission denied";
       displayError(watchError.message || "Location sharing could not be started.");
       postLocationRequest("/location/consent", session.access_token, { consent_given: false })
         .catch(requestError => showError(requestError, async () => {
           await postLocationRequest("/location/consent", session.access_token, { consent_given: false });
         }));
-      return;
+      return false;
     }
     stop.hidden = false;
     status.textContent = "Requesting location permission…";
+    return true;
+  };
+
+  const startConsentedSharing = async () => {
+    const stopWasDisabled = stop.disabled;
+    toggle.disabled = true;
+    stop.disabled = true;
+    try {
+      if (!toggle.checked) {
+        await postLocationRequest("/location/consent", session.access_token, { consent_given: true });
+        toggle.checked = true;
+      }
+      error.hidden = true;
+      if (watchId === null && !startWatch()) {
+        throw new Error("The browser could not start location sharing.");
+      }
+    } finally {
+      toggle.disabled = !activePlacement;
+      stop.disabled = stopWasDisabled;
+    }
   };
 
   toggle.addEventListener("change", async () => {
     const requestedConsent = toggle.checked;
     error.hidden = true;
     toggle.disabled = true;
-    if (!requestedConsent) stopWatch();
+    if (!requestedConsent) {
+      checkinSharingConsent.checked = false;
+      stopWatch();
+    }
     try {
       await postLocationRequest("/location/consent", session.access_token, { consent_given: requestedConsent });
       if (requestedConsent) startWatch();
@@ -342,41 +370,50 @@ function setupLocationSharing(session, activePlacement) {
     checkinButton.disabled = true;
     checkinStatus.textContent = "Getting your current location…";
     const photo = checkinPhoto.files?.[0];
+    let photoUrl;
     try {
       navigator.geolocation.getCurrentPosition(async position => {
-        let photoUrl;
-        try {
+        const submitCheckin = async () => {
           if (position.coords.accuracy > 100) {
             throw new Error("Location accuracy must be 100 metres or better. Try again outdoors.");
           }
-          if (photo) {
+          if (photo && !photoUrl) {
             checkinStatus.textContent = "Uploading your check-in photo…";
             photoUrl = (await uploadToCloudinary(photo, "checkin_photo", session.access_token)).secure_url;
           }
-          const checkin = {
+          checkinStatus.textContent = "Sending workplace check-in…";
+          const result = await postLocationRequest("/location/checkin", session.access_token, {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
             accuracy_m: position.coords.accuracy,
             photo_url: photoUrl
-          };
-          const result = await postLocationRequest("/location/checkin", session.access_token, checkin);
+          });
           checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
+          const shouldStartSharing = checkinSharingConsent.checked || toggle.checked;
+          if (!shouldStartSharing) {
+            checkinStatus.textContent += " · Live sharing remains off.";
+            return;
+          }
+          const wasSharing = watchId !== null;
+          checkinSharingConsent.checked = false;
+          try {
+            await startConsentedSharing();
+            checkinStatus.textContent += wasSharing ? " · Live sharing continues." : " · Live sharing is starting.";
+          } catch (sharingError) {
+            checkinStatus.textContent += " · Check-in succeeded, but live sharing could not start.";
+            const retryError = new Error(`Check-in succeeded, but live sharing could not start: ${sharingError.message}`);
+            retryError.retryable = sharingError.retryable;
+            showError(retryError, async () => {
+              await startConsentedSharing();
+              checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace · Live sharing is starting.`;
+            });
+          }
+        };
+        try {
+          await submitCheckin();
         } catch (requestError) {
           checkinStatus.textContent = requestError.message;
-          showError(requestError, async () => {
-            checkinStatus.textContent = "Sending workplace check-in…";
-            if (photo && !photoUrl) {
-              checkinStatus.textContent = "Uploading your check-in photo…";
-              photoUrl = (await uploadToCloudinary(photo, "checkin_photo", session.access_token)).secure_url;
-            }
-            const result = await postLocationRequest("/location/checkin", session.access_token, {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-              accuracy_m: position.coords.accuracy,
-              photo_url: photoUrl
-            });
-            checkinStatus.textContent = `${result.status} · ${Math.round(result.distance_m)} m from workplace`;
-          });
+          showError(requestError, submitCheckin);
         } finally {
           checkinButton.disabled = !activePlacement;
         }
